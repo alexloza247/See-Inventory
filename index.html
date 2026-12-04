@@ -774,4 +774,454 @@ function renderPrintSheet(rec){
   if(el) el.innerHTML=rec?printSheetHtml(rec):"";
 }
 
+</script  } else if(view==="calendario"){
+    const now=new Date();
+    let calYear=now.getFullYear(), calMonth=now.getMonth();
+    const byDate={};
+    inventories.forEach(inv=>{const f=(inv.data&&inv.data.header&&inv.data.header.fecha)||inv.fecha; if(!byDate[f])byDate[f]=[]; byDate[f].push(inv);});
+    function colorFor(dateStr){
+      const list=byDate[dateStr]||[];
+      const branchesWith=new Set(list.map(i=>i.branch||(i.data&&i.data.header&&i.data.header.sucursal)||""));
+      const total=branches.length||1;
+      const missing=total-branchesWith.size;
+      if(missing===0) return "#2E7D32";
+      if(missing>=Math.ceil(total/2)) return "#C62828";
+      return "#F9A825";
+    }
+    function renderCal(){
+      const first=new Date(calYear,calMonth,1);
+      const startDay=first.getDay();
+      const daysInMonth=new Date(calYear,calMonth+1,0).getDate();
+      const monthName=first.toLocaleDateString("es-MX",{month:"long",year:"numeric"}).replace(/^\w/,c=>c.toUpperCase());
+      let h='<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><button id="cal-prev" class="btn ghost">←</button><b>'+esc(monthName)+'</b><button id="cal-next" class="btn ghost">→</button></div>';
+      h+='<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:12px">';
+      ["Do","Lu","Ma","Mi","Ju","Vi","Sá"].forEach(d=>h+='<div><b>'+d+'</b></div>');
+      for(let i=0;i<startDay;i++) h+='<div></div>';
+      for(let d=1;d<=daysInMonth;d++){
+        const ds=calYear+"-"+String(calMonth+1).padStart(2,"0")+"-"+String(d).padStart(2,"0");
+        const col=colorFor(ds);
+        const has=byDate[ds]&&byDate[ds].length;
+        h+='<button class="cal-day" data-date="'+ds+'" style="padding:8px 2px;border:none;border-radius:8px;background:'+(has?col:'#F0E2C8')+';color:'+(has?'#fff':'#3A2A1A')+';cursor:pointer;font-weight:700">'+d+'</button>';
+      }
+      h+='</div><div style="margin-top:8px;font-size:12px;display:flex;gap:12px;flex-wrap:wrap"><span><span style="display:inline-block;width:10px;height:10px;background:#2E7D32;border-radius:3px"></span> Todas</span><span><span style="display:inline-block;width:10px;height:10px;background:#F9A825;border-radius:3px"></span> Falta alguna</span><span><span style="display:inline-block;width:10px;height:10px;background:#C62828;border-radius:3px"></span> Mitad o más sin inventario</span></div></div>';
+      $("branches").innerHTML='<div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start"><div style="flex:1;min-width:280px">'+h+'</div><div id="cal-list" style="flex:1;min-width:280px"><div class="card"><p class="muted">Selecciona un día del calendario</p></div></div></div>';
+      $("cal-prev").addEventListener("click",()=>{calMonth--; if(calMonth<0){calMonth=11;calYear--;} renderCal();});
+      $("cal-next").addEventListener("click",()=>{calMonth++; if(calMonth>11){calMonth=0;calYear++;} renderCal();});
+      $("branches").querySelectorAll(".cal-day").forEach(btn=>btn.addEventListener("click",()=>{
+        const ds=btn.dataset.date;
+        const list=byDate[ds]||[];
+        let lh='<div class="card"><h3 style="margin-top:0">'+esc(fechaLarga(ds))+'</h3>';
+        if(!list.length) lh+='<p class="muted">Sin inventarios este día</p>';
+        else list.forEach(inv=>{
+          const hdr=(inv.data&&inv.data.header)||{};
+          lh+='<div class="inv-card" data-id="'+esc(inv.id)+'"><b>'+esc(inv.branch||hdr.sucursal||"")+'</b><div class="inv-meta">'+esc(hdr.turno?('Turno '+hdr.turno+' · '):'')+(hdr.hechoPor?('Realizado por '+esc(hdr.hechoPor)):'')+'</div></div>';
+        });
+        lh+='</div>';
+        $("cal-list").innerHTML=lh;
+        $("cal-list").querySelectorAll(".inv-card[data-id]").forEach(el=>el.addEventListener("click",()=>showDetail(el.dataset.id)));
+      }));
+    }
+    renderCal();
+  } else if(view==="sucursales"){
+    let h='<div class="card"><h3 style="margin-top:0">Sucursales</h3>';
+    branches.forEach(br=>{
+      const count=inventories.filter(i=>i.branch===br).length;
+      h+='<div class="inv-card" data-br="'+esc(br)+'"><b>'+esc(br)+'</b><div class="inv-meta">'+count+' inventario(s) en 6 meses</div></div>';
+    });
+    h+='</div>';
+    $("branches").innerHTML=h;
+    $("branches").querySelectorAll("[data-br]").forEach(el=>el.addEventListener("click",()=>{
+      activeBranch=el.dataset.br;
+      document.querySelectorAll(".mainnav button")[0].click();
+    }));
+  }
+}));
+$("btn-login").addEventListener("click",doLogin);
+$("pass").addEventListener("keydown",e=>{if(e.key==="Enter")doLogin();});
+$("btn-logout").addEventListener("click",async()=>{await sb.auth.signOut();location.reload();});
+boot();
+
+
+let CFG={};
+const S={get cfg(){return CFG;}, set cfg(v){CFG=v;}};
+const FLAVORS=[
+ {code:"C",name:"Sin quesear"},
+ {code:"Q",name:"Queso"},
+ {code:"PP",name:"Peperonni"},
+ {code:"H",name:"Hawaiana"},
+ {code:"Sup",name:"Suprema"},
+ {code:"3C",name:"3 carnes"},
+ {code:"P/H",name:"Peperonni/Hawaiana"},
+ {code:"P/S",name:"Peperonni/Suprema"},
+ {code:"P/M",name:"Peperonni/Mexicana"},
+ {code:"Pas",name:"Pastor"},
+ {code:"Jam",name:"Jamón"},
+ {code:"Mex",name:"Mexicana"},
+ {code:"Cub",name:"Cubana"}
+];
+
+const TORTILLA_PER_BOX_PLAIN={"tortilla-familiar":3,"tortilla-chica":2,"tortilla-canelo":1,"tortilla-sarten":1};
+
+const TORTILLA_PER_BOX_ESP={"tortilla-familiar":2,"tortilla-chica":2,"tortilla-canelo":1,"tortilla-sarten":1};
+
+const EXPLOSION_PRODUCTS={queso:"queso","pasta-pizza":"pasta",pepperoni:"pepperoni"};
+
+const RECIPES=[
+ {key:"familiar-queso",tortilla:"tortilla-familiar",code:"Q",label:"Queso Familiar",fields:["pasta","queso"]},
+ {key:"familiar-pepperoni",tortilla:"tortilla-familiar",code:"PP",label:"Peperonni Familiar",fields:["pasta","pepperoni","queso"]},
+ {key:"chica-queso",tortilla:"tortilla-chica",code:"Q",label:"Queso Chica",fields:["pasta","queso"]},
+ {key:"chica-pepperoni",tortilla:"tortilla-chica",code:"PP",label:"Peperonni Chica",fields:["pasta","pepperoni","queso"]}
+];
+
+const RECIPE_FIELDS={pasta:"Pasta p/ Pizza",pepperoni:"Pepperoni",queso:"Queso"};
+
+const DEFAULT_RECIPES={
+ "familiar-queso":{pasta:0.115,queso:0.2},
+ "familiar-pepperoni":{pasta:0.115,pepperoni:0.057,queso:0.2},
+ "chica-queso":{pasta:0.045,queso:0.07},
+ "chica-pepperoni":{pasta:0.045,pepperoni:0.0228,queso:0.07}
+};function num(v){const n=parseFloat(v);return isNaN(n)?0:n;}
+
+function fmt(n){if(!isFinite(n))n=0;const r=Math.round(n*1000)/1000;return String(r);}
+
+function flavorCellValue(rec,pid,code){
+  const stored=rec.flavors&&rec.flavors[pid]?rec.flavors[pid][code]:undefined;
+  const hasFl=partHasFlavors(rec,pid,1)||partHasFlavors(rec,pid,2);
+  if(pid==="tortilla-canelo"&&!hasFl){
+    const tot=invTotal(rec,pid);
+    if(tot!==0) return code==="C"?tot:0;
+    return stored==null||stored===""?0:stored;
+  }
+  return hasFl?flavorTotal(rec,pid,code):(stored==null||stored===""?0:stored);
+}
+
+function flavorPartTotal(rec,pid,part,code){
+  if(!rec) return 0;
+  const d=(rec.parts[String(part)]&&rec.parts[String(part)][pid])||{};
+  const fl=(d.flavors&&d.flavors[code])||{};
+  return num(fl.cajas)*tortillaPerBox(pid,code)+num(fl.sueltas);
+}
+
+function flavorTotal(rec,pid,code){ return flavorPartTotal(rec,pid,1,code)+flavorPartTotal(rec,pid,2,code); }
+
+function boxesFlavorPart(rec,pid,part,code){
+  if(!rec) return 0;
+  const d=(rec.parts[String(part)]&&rec.parts[String(part)][pid])||{};
+  if(!partHasFlavors(rec,pid,part)) return 0;
+  const fl=(d.flavors&&d.flavors[code])||{};
+  return num(fl.cajas);
+}
+
+function partialFlavorPart(rec,pid,part,code){
+  if(!rec) return 0;
+  const d=(rec.parts[String(part)]&&rec.parts[String(part)][pid])||{};
+  if(!partHasFlavors(rec,pid,part)) return 0;
+  const fl=(d.flavors&&d.flavors[code])||{};
+  return num(fl.sueltas)>0?1:0;
+}
+
+function boxesOfTypePart(rec,pid,part){
+  if(!rec) return 0;
+  const d=(rec.parts[String(part)]&&rec.parts[String(part)][pid])||{};
+  if(partHasFlavors(rec,pid,part)){
+    const fl=d.flavors||{};
+    return FLAVORS.reduce((a,f)=>{
+      const x=fl[f.code]||{};
+      return a+num(x.cajas)+(num(x.sueltas)>0?1:0);
+    },0);
+  }
+  // Compatibilidad con borradores de v1 (conteo general por cajas)
+  return num(d.cajas)+(num(d.sueltas)>0?1:0);
+}
+
+function partialsOfTypePart(rec,pid,part){
+  if(!rec) return 0;
+  const d=(rec.parts[String(part)]&&rec.parts[String(part)][pid])||{};
+  if(partHasFlavors(rec,pid,part)){
+    const fl=d.flavors||{};
+    return FLAVORS.reduce((a,f)=>a+((fl[f.code]&&num(fl[f.code].sueltas)>0)?1:0),0);
+  }
+  return num(d.sueltas)>0?1:0;
+}
+
+function cajasFamiliarTotal(rec){
+  return [1,2].reduce((a,part)=>a+boxesOfTypePart(rec,"tortilla-familiar",part)+boxesOfTypePart(rec,"tortilla-sarten",part),0)+vaciasTotal(rec,"caja-familiar-qp");
+}
+
+function cajasChicaTotal(rec){
+  return [1,2].reduce((a,part)=>a+boxesOfTypePart(rec,"tortilla-chica",part)+boxesOfTypePart(rec,"tortilla-canelo",part),0)+vaciasTotal(rec,"caja-chica");
+}
+
+function vaciasPart(rec,pid,part){ if(!rec) return 0; const d=(rec.parts[String(part)]&&rec.parts[String(part)][pid])||{}; return num(d.vacias); }
+function vaciasTotal(rec,pid){
+  return vaciasPart(rec,pid,1)+vaciasPart(rec,pid,2);
+}
+
+function partTotal(rec,pid,part){
+  if(!rec) return 0;
+  const cfg=S.cfg[pid]; if(!cfg) return 0;
+  const d=(rec.parts[String(part)]&&rec.parts[String(part)][pid])||{};
+  const p=PRODUCTS.find(x=>x.id===pid);
+  // Las cajas se calculan solas de las tortillas (no se cuentan a mano):
+  // los valores manuales viejos de cajas se ignoran para estos totales.
+  // Las cajas vacías sí se piden en el conteo (por parte) y también suman.
+  if(pid==="caja-familiar-qp") return boxesOfTypePart(rec,"tortilla-familiar",part)+boxesOfTypePart(rec,"tortilla-sarten",part)+num(d.vacias);
+  if(pid==="caja-chica") return boxesOfTypePart(rec,"tortilla-chica",part)+boxesOfTypePart(rec,"tortilla-canelo",part)+num(d.vacias);
+  // Tortillas: si el registro trae conteo por especialidades (historial
+  // anterior, incluido el canelo) se suman las especialidades; si no, se
+  // usa el conteo general por cajas (borradores v1 y el canelo simple).
+  if(p&&p.sec==="TORTILLAS"&&cfg.group==="contable"&&cfg.inPackage){
+    if(partHasFlavors(rec,pid,part)) return FLAVORS.reduce((a,f)=>a+flavorPartTotal(rec,pid,part,f.code),0);
+    // Compatibilidad con borradores/historial de v1 (conteo general por cajas)
+    return num(d.cajas)*num(cfg.qtyPerPackage)+num(d.sueltas);
+  }
+  if(cfg.group==="contable"){
+    // Pesar bolsa: cajas completas (cada caja = qtyPerPackage piezas, sin
+    // pesar) + peso del paquete suelto / peso por pieza, redondeado a
+    // piezas enteras. Ej. salsas sobre: caja de 500 sobres, sobre de 0.009 kg.
+    if(cfg.inPackage&&cfg.weighBag){
+      const wpp=num(cfg.weightPerPiece)>0?num(cfg.weightPerPiece):0.009;
+      return num(d.cajas)*num(cfg.qtyPerPackage)+Math.round(num(d.pesoBolsa)/wpp);
+    }
+    if(cfg.inPackage) return num(d.cajas)*num(cfg.qtyPerPackage)+num(d.sueltas);
+    return num(d.piezas);
+  }
+  let t=0;
+  // Bolsas: suma por tipo (bolsas_i × peso_i). Compat con borradores viejos:
+  // el campo "envases" valía como bolsas del primer tipo de bolsa.
+  const types=bagTypesOf(cfg);
+  const bolsas=Array.isArray(d.bolsas)?d.bolsas:null;
+  if(bolsas) types.forEach((ty,i)=>{ t+=num(bolsas[i])*num(ty.size); });
+  else if(num(d.envases)>0) t+=num(d.envases)*(types.length?num(types[0].size):num(cfg.envSize));
+  t+=num(d.sueltos);
+  // La báscula con recipiente solo se pesa en cocina (parte 2): en el cuarto
+  // frío el producto está en bolsas cerradas. Un valor viejo de báscula en
+  // cuarto frío se ignora.
+  if(Number(part)===2 && cfg.useTare && d.bascula!=null && d.bascula!=="") t+=Math.max(0,num(d.bascula)-num(cfg.tareWeight));
+  return t;
+}
+
+function invTotal(rec,pid){
+  let t=partTotal(rec,pid,1)+partTotal(rec,pid,2);
+  const exKey=EXPLOSION_PRODUCTS[pid];
+  if(exKey) t+=num(explosionOf(rec)[exKey]);
+  t+=num(rec.devmer&&rec.devmer[pid]);
+  return t;
+}
+
+function difOf(rec,pid){ return invTotal(rec,pid)-num(rec.kardex?rec.kardex[pid]:0); }
+
+function recipesOf(){
+  const r=S.cfg.recipes;
+  if(!r||typeof r!=="object") return JSON.parse(JSON.stringify(DEFAULT_RECIPES));
+  const out={};
+  RECIPES.forEach(def=>{
+    const base=DEFAULT_RECIPES[def.key];
+    const q=(r[def.key]&&typeof r[def.key]==="object")?r[def.key]:{};
+    out[def.key]={};
+    def.fields.forEach(f=>{
+      const v=q[f];
+      out[def.key][f]=(v!=null&&v!==""&&isFinite(num(v))&&num(v)>=0)?num(v):base[f];
+    });
+  });
+  return out;
+}
+
+function explosionTotals(rec){
+  const r=recipesOf();
+  let pasta=0,queso=0,pepperoni=0;
+  RECIPES.forEach(def=>{
+    const n=flavorTotal(rec,def.tortilla,def.code);
+    const q=r[def.key]||{};
+    pasta+=n*num(q.pasta); queso+=n*num(q.queso); pepperoni+=n*num(q.pepperoni);
+  });
+  const rd=v=>Math.round(v*1000)/1000;
+  return {pasta:rd(pasta),queso:rd(queso),pepperoni:rd(pepperoni)};
+}
+
+function explosionOf(rec){
+  if(rec&&rec.explosion&&rec.explosion.confirmed){
+    return {pasta:num(rec.explosion.pasta),queso:num(rec.explosion.queso),pepperoni:num(rec.explosion.pepperoni)};
+  }
+  return explosionTotals(rec);
+}
+
+function printCols(widths){
+  return "<colgroup>"+widths.map(w=>'<col style="width:'+w+'%">').join("")+"</colgroup>";
+}
+
+function bagTypesOf(cfg){
+  if(cfg&&Array.isArray(cfg.bagTypes)) return cfg.bagTypes;
+  if(cfg&&num(cfg.envSize)>0) return [{name:"",size:num(cfg.envSize)}];
+  return [];
+}
+
+function partHasFlavors(rec,pid,part){
+  if(!rec) return false;
+  const d=rec.parts&&rec.parts[String(part)]&&rec.parts[String(part)][pid];
+  if(!d||!d.flavors) return false;
+  return FLAVORS.some(f=>{const x=d.flavors[f.code];return x&&(num(x.cajas)!==0||num(x.sueltas)!==0);});
+}
+
+function tortillaPerBox(pid,code){
+  const cfg=S.cfg[pid]; if(!cfg) return 0;
+  return code==="C"?num(cfg.qtyPerPackage):num(cfg.qtyPerPackageEsp);
+}
+
+function resumenHtml(rec){
+  const line=(label,val,hl,strong)=>{
+    return '<div class="resumen-line'+(hl?' hl':'')+'"><span>'+esc(label)+'</span><span class="resumen-val">'+((strong||hl)?'<b>'+esc(val)+'</b>':esc(val))+'</span></div>';
+  };
+  const dmOf=(pid)=>{ const v=rec.devmer&&rec.devmer[pid]!=null?rec.devmer[pid]:""; return v===""?"0":fmt(num(v)); };
+  const kardOf=(pid)=>{ const k=num(rec.kardex&&rec.kardex[pid]); return k===0?"0":fmt(k); };
+  let h="";
+  SECTIONS.forEach(sec=>{
+    h+='<h3 class="sec" data-resumen-sec="'+sec+'">'+sec+'</h3>';
+    PRODUCTS.filter(p=>p.sec===sec).forEach(p=>{
+      const inv=invTotal(rec,p.id);
+      h+='<div class="prod resumen-prod" data-row="'+p.id+'" data-name="'+esc(p.name)+'"><div class="prod-head"><span><b>'+esc(p.name)+'</b> <span class="um">'+esc(p.um)+'</span></span></div><div class="resumen-lines">';
+      if(sec==="CAJAS"){
+        const vac=vaciasTotal(rec,p.id);
+        const conTort=(p.id==="caja-familiar-qp"?cajasFamiliarTotal(rec):cajasChicaTotal(rec))-vac;
+        h+=line("Vacías",fmt(vac));
+        h+=line("Con tortillas",fmt(conTort));
+      }
+      if(sec==="TORTILLAS"){
+        FLAVORS.forEach(f=>{
+          h+=line(f.code+" · "+f.name,fmt(num(flavorCellValue(rec,p.id,f.code))));
+        });
+      }
+      if(sec!=="CAJAS"&&sec!=="TORTILLAS"){
+        h+=line("Cuarto frío",fmt(partTotal(rec,p.id,1)));
+        h+=line("Cocina",fmt(partTotal(rec,p.id,2)));
+        const exKey=EXPLOSION_PRODUCTS[p.id];
+        if(exKey) h+=line("Explosión",fmt(num(explosionOf(rec)[exKey])));
+      }
+      h+=line("Devolución/Merma",dmOf(p.id));
+      h+=line("Inventario",fmt(inv),true);
+      h+=line("Kardex",kardOf(p.id),true);
+      h+=line("DIF",fmt(difOf(rec,p.id)),true,true);
+      h+='</div></div>';
+    });
+  });
+  return h;
+}
+
+function printSheetHtml(rec){
+  const hdr=rec.header||{};
+  // En el PDF las casillas con valor 0 van vacías (como las deja la gerenta
+  // en el papel). z() aplica esa regla a cualquier número.
+  const z=(v)=>{const s=fmt(v);return s==="0"?"":s;};
+  const kOf=(pid)=>z(num(rec.kardex&&rec.kardex[pid]));
+  const flVal=(pid,code)=>z(num(flavorCellValue(rec,pid,code)));
+  /* Desglose de cajas como lo escribe la gerenta en el papel: las cajas del
+     tipo principal por especialidad en su columna; el total del tipo que se
+     empaca en ese tamaño va en una columna fija — el canelo en P/H —; la
+     caja parcial se escribe junto a las enteras de su especialidad ("8-1").
+     El desglose usa las primeras 12 especialidades (sin Cub): la casilla
+     de Cub queda vacía y las casillas de vacías, INV, KARDEX y DIF van
+     UNA CASILLA A LA DERECHA de donde estaban antes, alineadas con la
+     rejilla de TORTILLAS (vacías en DEV, INV en INV, KARDEX en KARDEX y
+     DIF en la última casilla). El total de sartén ya no se muestra como
+     casilla en Cub, pero SIGUE sumando al INV (cajasFamiliarTotal lo
+     cuenta); el total de canelo sigue en P/H. En CAJAS, las cajas vacías
+     contadas van en la columna DEV (en blanco si son 0); la DIF se
+     escribe en el PDF (INV − KARDEX, incluso si es 0) y la DEV de
+     tortillas y la T de DIF/T van en blanco (se llenan a mano en el
+     papel). La Dev/Mer de las cajas no se imprime en el PDF (para que la
+     DIF quede en la última casilla); en las demás secciones Dev/Mer SÍ
+     se muestra cuando hay devolución (en blanco si es 0). */
+  const cajaCells=(mainPid,extraPid,extraIdx,flavs)=>{
+    const list=flavs||FLAVORS;
+    return list.map((f,i)=>{
+      let boxes=[1,2].reduce((a,part)=>a+boxesFlavorPart(rec,mainPid,part,f.code),0);
+      let partials=[1,2].reduce((a,part)=>a+partialFlavorPart(rec,mainPid,part,f.code),0);
+      if(i===extraIdx){
+        const extraFull=[1,2].reduce((a,part)=>a+boxesOfTypePart(rec,extraPid,part)-partialsOfTypePart(rec,extraPid,part),0);
+        const extraPart=[1,2].reduce((a,part)=>a+partialsOfTypePart(rec,extraPid,part),0);
+        boxes+=extraFull; partials+=extraPart;
+      }
+      if(boxes===0&&partials===0) return '<td class="num"></td>';
+      return '<td class="num">'+(partials>0?boxes+"-"+partials:boxes)+'</td>';
+    }).join("");
+  };
+  const wT=[23,7].concat(Array(13).fill(3.31)).concat([5,7,8,7]);
+  // INGREDIENTES se queda como en la hoja original (casilla de parciales
+  // ancha con cuarto frío, cocina y explosión).
+  const wI=[23,7,40,8,7.5,8,6.5];
+  // SALSAS/ADEREZOS/REFRESCOS/DESECHABLES: 7 columnas en total
+  // (PRODUCTO, UM, parciales, Dev/Mer, INV, KARDEX, DIF). La casilla de
+  // parciales (cuarto frío y cocina) va un poco más ancha para que quepan
+  // bien los datos; Dev/Mer, INV, KARDEX y DIF miden igual entre sí.
+  const wP=[34,8,14,11,11,11,11];
+  let h='<div class="psheet">';
+  // Encabezado
+  h+='<table class="phead"><tr>'
+    +'<td style="width:38%"><b>SUCURSAL:</b> '+esc(hdr.sucursal||"")+'</td>'
+    +'<td style="width:38%"><b>TURNO:</b> '+esc(hdr.turno||"")+'</td>'
+    +'<td class="plogo" rowspan="2"><svg width="58" height="46" viewBox="0 0 100 78" xmlns="http://www.w3.org/2000/svg"><polygon points="3,3 97,3 50,75" fill="none" stroke="#000" stroke-width="2"/><text x="50" y="20" text-anchor="middle" font-size="10" font-weight="bold" font-family="Arial,sans-serif">FANATICOS</text><text x="50" y="33" text-anchor="middle" font-size="8" font-family="Arial,sans-serif">DE LA</text><text x="50" y="50" text-anchor="middle" font-size="12" font-weight="bold" font-family="Arial,sans-serif">PIZZA</text></svg><div class="pupd">Actualizado Junio 2025 Op</div></td></tr>'
+    +'<tr><td><b>FECHA:</b> '+esc(hdr.fecha||"")+'</td><td><b>HORA:</b> '+esc(hdr.hora||"")+'</td></tr></table>';
+  // CAJAS: misma rejilla que TORTILLAS (19 columnas): desglose de 12
+  // especialidades (sin Cub, esa casilla queda vacía), vacías en DEV,
+  // INV en INV, KARDEX en KARDEX y DIF en la última casilla.
+  h+='<table class="ptable">'+printCols(wT)
+    +'<tr><th>PRODUCTOS</th><th>UM</th>'+("<th></th>").repeat(17)+'</tr>'
+    +'<tr class="band"><th>CAJAS</th><th>UM</th>'+("<th></th>").repeat(17)+'</tr>';
+  PRODUCTS.filter(p=>p.sec==="CAJAS").forEach(p=>{
+    const cells=p.id==="caja-familiar-qp"?cajaCells("tortilla-familiar","tortilla-sarten",12,FLAVORS.slice(0,12)):cajaCells("tortilla-chica","tortilla-canelo",6,FLAVORS.slice(0,12));
+    h+='<tr><td class="pn">'+esc(p.name)+'</td><td class="um">'+esc(p.um)+'</td>'+cells+'<td class="num"></td><td class="num">'+z(vaciasTotal(rec,p.id))+'</td><td class="num">'+z(invTotal(rec,p.id))+'</td><td class="num">'+kOf(p.id)+'</td><td class="num">'+fmt(difOf(rec,p.id))+'</td></tr>';
+  });
+  h+='</table>';
+  // TORTILLAS
+  h+='<table class="ptable">'+printCols(wT)
+    +'<tr class="band"><th>TORTILLAS</th><th>UM</th>'+FLAVORS.map(f=>"<th>"+f.code+"</th>").join("")+'<th>DEV</th><th>INV</th><th>KARDEX</th><th>DIF</th></tr>';
+  PRODUCTS.filter(p=>p.sec==="TORTILLAS").forEach(p=>{
+    // La casilla DEV lleva la Dev/Mer de la tortilla (la DEV manual de
+    // tortillas no se imprime: se llena a mano en el papel).
+    h+='<tr><td class="pn">'+esc(p.name)+'</td><td class="um">'+esc(p.um)+'</td>'
+      +FLAVORS.map(f=>'<td class="num">'+flVal(p.id,f.code)+'</td>').join("")
+      +'<td class="num">'+z(num(rec.devmer&&rec.devmer[p.id]))+'</td><td class="num"><b>'+z(invTotal(rec,p.id))+'</b></td><td class="num">'+kOf(p.id)+'</td><td class="num">'+fmt(difOf(rec,p.id))+'</td></tr>';
+  });
+  h+='</table>';
+  // INGREDIENTES
+  h+='<table class="ptable">'+printCols(wI)
+    +'<tr class="band"><th>INGREDIENTES</th><th>UM</th><th></th><th>Dev/Mer</th><th>INV.</th><th>KARDEX</th><th>DIF/ T</th></tr>';
+  PRODUCTS.filter(p=>p.sec==="INGREDIENTES").forEach(p=>{
+    const inv=invTotal(rec,p.id);
+    // Tercer tercio: la explosión (solo Queso, Pasta p/ Pizza y
+    // Pepperoni). En esos tres renglones el total se muestra AUNQUE sea 0
+    // (se lee "0"): es la única excepción a la regla de ceros vacíos del
+    // PDF. En los demás renglones el tercer tercio queda vacío.
+    const exKey=EXPLOSION_PRODUCTS[p.id];
+    const exVal=exKey?num(explosionOf(rec)[exKey]):0;
+    h+='<tr><td class="pn">'+esc(p.name)+'</td><td class="um">'+esc(p.um)+'</td>'
+      +'<td><span style="display:inline-block;width:33%;text-align:center">'+z(partTotal(rec,p.id,1))+'</span><span style="display:inline-block;width:33%;text-align:center">'+z(partTotal(rec,p.id,2))+'</span><span style="display:inline-block;width:33%;text-align:center">'+(exKey?fmt(exVal):"")+'</span></td>'
+      +'<td class="num">'+z(num(rec.devmer&&rec.devmer[p.id]))+'</td><td class="num"><b>'+z(inv)+'</b></td><td class="num">'+kOf(p.id)+'</td><td class="num">'+fmt(difOf(rec,p.id))+'</td></tr>';
+  });
+  h+='</table>';
+  // SALSAS + ADEREZOS y REFRESCOS + DESECHABLES, lado a lado
+  function pairTable(sec,title,invLabel,kardLabel){
+    let t='<table class="ptable">'+printCols(wP)
+      +'<tr class="band"><th>'+title+'</th><th>UM</th><th></th><th>Dev/Mer</th><th>'+invLabel+'</th><th>'+kardLabel+'</th><th>DIF</th></tr>';
+    PRODUCTS.filter(p=>p.sec===sec).forEach(p=>{
+      t+='<tr><td class="pn">'+esc(p.name)+'</td><td class="um">'+esc(p.um)+'</td><td class="pp"><span class="ppf"><span>'+z(partTotal(rec,p.id,1))+'</span><span>'+z(partTotal(rec,p.id,2))+'</span></span></td><td class="num">'+z(num(rec.devmer&&rec.devmer[p.id]))+'</td><td class="num"><b>'+z(invTotal(rec,p.id))+'</b></td><td class="num">'+kOf(p.id)+'</td><td class="num">'+fmt(difOf(rec,p.id))+'</td></tr>';
+    });
+    return t+'</table>';
+  }
+  h+='<table class="ppair"><tr><td>'+pairTable("SALSAS","SALSAS","INV","KARD")+'</td><td>'+pairTable("ADEREZOS","ADEREZOS","INV.","KARDEX")+'</td></tr></table>';
+  h+='<table class="ppair"><tr><td>'+pairTable("REFRESCOS","REFRESCOS","INV","KARD")+'</td><td>'+pairTable("DESECHABLES","DESECHABLES","INV","KARDEX")+'</td></tr></table>';
+  // Firmas
+  h+='<table class="psigns"><tr>'
+    +'<td><div class="ln"></div><div class="lb">Firma del Gerente</div></td>'
+    +'<td><div class="ln"></div><div class="lb">Firma del Cajero</div></td>'
+    +'<td><div class="ln"></div><div class="lb">Firma del Gerente de zona / Auditor</div></td>'
+    +'</tr></table>';
+  return h+'</div>';
+}
+
+function renderPrintSheet(rec){
+  const el=document.getElementById("printSheet");
+  if(el) el.innerHTML=rec?printSheetHtml(rec):"";
+}
+
 </script>
