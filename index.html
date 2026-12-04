@@ -226,6 +226,7 @@ async function boot(){
     $("app-view").classList.add("hidden");
     return;
   }
+  $("header-user").classList.remove("hidden");
   $("sup-name").textContent = prof ? (prof.name||prof.email||"Supervisor") : (user.email||"Supervisor");
   // sucursales asignadas
   const {data:assign,error:ae}=await sb.from("supervisor_sucursales").select("branch").eq("supervisor_id",user.id);
