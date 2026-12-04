@@ -7,7 +7,9 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#FBF3E4;color:#3A2A1A}
-header{background:#8E1616;color:#fff;padding:16px}
+header{background:#8E1616;color:#fff;padding:16px;position:relative}
+.header-user{position:absolute;top:12px;right:12px;text-align:right;font-size:13px}
+.header-user button{background:rgba(255,255,255,.2);color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:14px;padding:4px 10px;font-size:12px;cursor:pointer;margin-top:4px}
 header h1{margin:0;font-size:22px}
 header p{margin:4px 0 0;opacity:.9;font-size:13px}
 main{max-width:860px;margin:0 auto;padding:14px 12px 120px}
@@ -32,6 +34,9 @@ input{width:100%;padding:12px;border:1px solid #EAD9B8;border-radius:10px;font-s
 .line.hl{background:#FFF3E0;border:1px solid #E8C88A;border-radius:8px;padding:6px 8px;margin:4px 0;font-weight:700}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;background:#3A2A1A;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;z-index:99}
 .hidden{display:none!important}
+.mainnav{display:flex;gap:8px;margin-bottom:12px}
+.mainnav button{flex:1;padding:10px;border:none;border-radius:10px;background:#F0E2C8;color:#8E1616;font-weight:700;cursor:pointer}
+.mainnav button.active{background:#8E1616;color:#fff}
 .tabs{display:flex;gap:8px;overflow-x:auto;padding:4px 0 8px}
 .tabs button{flex:0 0 auto;padding:10px 14px;border:none;border-radius:20px;background:#F0E2C8;color:#8E1616;font-weight:700;cursor:pointer}
 .tabs button.active{background:#8E1616;color:#fff}
@@ -53,12 +58,30 @@ input{width:100%;padding:12px;border:1px solid #EAD9B8;border-radius:10px;font-s
 .psheet .psigns td{border:none;padding-top:20mm}
 .psheet .ln{border-top:1px solid #000;width:80%}
 .psheet .lb{font-size:8px}
+
+.psheet{font-family:Arial,sans-serif;font-size:9px;color:#000}
+.psheet table{border-collapse:collapse;width:100%}
+.psheet td,.psheet th{border:1px solid #000;padding:2px 3px}
+.psheet .num{text-align:right}
+.psheet .pn{font-weight:bold}
+.psheet .band{background:#ddd}
+.psheet .phead td{border:none}
+.psheet .psigns td{border:none;padding-top:20mm}
+.psheet .ln{border-top:1px solid #000;width:80%}
+.psheet .lb{font-size:8px}
+@media print{ #printSheet{display:block!important} body>*:not(#printSheet){display:none!important} }
 </style>
 </head>
 <body>
 <header>
-  <h1>See Inventory</h1>
-  <p>Inventarios de tus sucursales · Fanáticos de la Pizza</p>
+  <div style="display:flex;align-items:center;gap:10px">
+    <img src="data:image/png;base64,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" alt="Logo" style="width:44px;height:44px;border-radius:10px;object-fit:cover">
+    <div><h1 style="margin:0">See Inventory</h1>
+  <p style="margin:4px 0 0;opacity:.9;font-size:13px">Inventarios de tus sucursales · Fanáticos de la Pizza</p></div></div>
+  <div class="header-user hidden" id="header-user">
+    <div id="sup-name"></div>
+    <button id="btn-logout">Cerrar sesión</button>
+  </div>
 </header>
 <main>
   <div id="login-view" class="card">
@@ -73,15 +96,17 @@ input{width:100%;padding:12px;border:1px solid #EAD9B8;border-radius:10px;font-s
   </div>
 
   <div id="app-view" class="hidden">
-    <div class="card no-print">
-      <p style="margin:0"><b id="sup-name"></b></p>
-      <p class="muted" style="margin:4px 0 0">Últimos 6 meses · por sucursal</p>
-      <button class="btn ghost" id="btn-logout" style="margin-top:10px">Cerrar sesión</button>
-    </div>
+    <nav class="mainnav no-print">
+      <button class="active" data-nav="resumen">Resumen</button>
+      <button data-nav="calendario">Calendario</button>
+      <button data-nav="sucursales">Sucursales</button>
+    </nav>
+    <p class="muted no-print" style="margin:0 0 10px">Últimos 6 meses · por sucursal</p>
     <div id="branches"></div>
     <div id="detail" class="hidden"></div>
   </div>
 </main>
+<div id="printSheet" style="display:none"></div>
 <div id="toast" class="toast hidden"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
@@ -236,13 +261,21 @@ function renderBranches(){
   const list=byBranch[activeBranch]||[];
   h+='<div class="branch-section"><div class="branch-head"><span>'+esc(activeBranch)+'</span><span>'+list.length+' inventario'+(list.length===1?'':'s')+'</span></div>';
   if(!list.length) h+='<div class="card"><p class="muted">Sin inventarios en este periodo.</p></div>';
-  list.forEach(inv=>{
+  const byMonth={};
+  list.forEach(inv=>{const f=(inv.data&&inv.data.header&&inv.data.header.fecha)||inv.fecha||""; const m=f?f.slice(0,7):"sin-fecha"; if(!byMonth[m])byMonth[m]=[]; byMonth[m].push(inv);});
+  Object.keys(byMonth).sort().reverse().forEach(mk=>{
+    const ml=byMonth[mk];
+    const [y,mo]=mk.split("-");
+    const monthName = mo ? new Date(y, parseInt(mo,10)-1, 1).toLocaleDateString("es-MX",{month:"long",year:"numeric"}).replace(/^\w/,c=>c.toUpperCase()) : "Sin fecha";
+    h+='<div style="margin:12px 0 6px;font-weight:700;color:#8E1616">'+esc(monthName)+' · '+ml.length+' inventario'+(ml.length===1?'':'s')+'</div>';
+    ml.forEach(inv=>{
     const d=inv.data||{};
     const hdr=d.header||{};
     const fecha=hdr.fecha||inv.fecha||"";
     const hora=hdr.hora||"";
     const quien=hdr.hechoPor||inv.user_name||d._by||"";
     h+='<div class="inv-card" data-id="'+esc(inv.id)+'"><b>'+esc(fechaLarga(fecha))+(hora?(' · '+esc(hora12(hora))):'')+'</b><div class="inv-meta">'+esc(hdr.turno?('Turno '+hdr.turno+' · '):'')+(quien?('Realizado por '+esc(quien)):'')+'</div></div>';
+    });
   });
   h+='</div>';
   box.innerHTML=h;
@@ -288,15 +321,377 @@ function showDetail(id){
   det.classList.remove("hidden");
   $("branches").classList.add("hidden");
   $("btn-back").addEventListener("click",()=>{det.classList.add("hidden");$("branches").classList.remove("hidden");window.scrollTo(0,0);});
-  $("btn-print").addEventListener("click",()=>window.print());
+  $("btn-print").addEventListener("click",async()=>{
+    try{
+      const {data:cfgRow}=await sb.from("branch_configs").select("config").eq("branch",inv.branch).maybeSingle();
+      if(cfgRow && cfgRow.config) CFG=cfgRow.config;
+      const el=document.getElementById("printSheet");
+      el.innerHTML=printSheetHtml(inv.data||{});
+      el.style.display="block";
+      window.print();
+      setTimeout(()=>{el.style.display="none";el.innerHTML="";},1000);
+    }catch(e){toast("Error generando PDF: "+e.message);}
+  });
   window.scrollTo(0,0);
 }
+document.querySelectorAll(".mainnav button").forEach(b=>b.addEventListener("click",()=>{
+  document.querySelectorAll(".mainnav button").forEach(x=>x.classList.remove("active"));
+  b.classList.add("active");
+  const view=b.dataset.nav;
+  $("detail").classList.add("hidden");
+  if(view==="resumen"){ renderBranches(); }
+  else if(view==="calendario"){
+    const byDate={};
+    inventories.forEach(inv=>{const f=(inv.data&&inv.data.header&&inv.data.header.fecha)||inv.fecha; if(!byDate[f])byDate[f]=[]; byDate[f].push(inv);});
+    let h='<div class="card"><h3 style="margin-top:0">Calendario</h3>';
+    Object.keys(byDate).sort().reverse().forEach(d=>{
+      h+='<div class="inv-card" style="cursor:default"><b>'+esc(fechaLarga(d))+'</b><div class="inv-meta">'+byDate[d].length+' inventario(s) · '+esc(byDate[d][0].branch||"")+'</div></div>';
+    });
+    h+='</div>';
+    $("branches").innerHTML=h;
+  } else if(view==="sucursales"){
+    let h='<div class="card"><h3 style="margin-top:0">Sucursales</h3>';
+    branches.forEach(br=>{
+      const count=inventories.filter(i=>i.branch===br).length;
+      h+='<div class="inv-card" data-br="'+esc(br)+'"><b>'+esc(br)+'</b><div class="inv-meta">'+count+' inventario(s) en 6 meses</div></div>';
+    });
+    h+='</div>';
+    $("branches").innerHTML=h;
+    $("branches").querySelectorAll("[data-br]").forEach(el=>el.addEventListener("click",()=>{
+      activeBranch=el.dataset.br;
+      document.querySelectorAll(".mainnav button")[0].click();
+    }));
+  }
+}));
 $("btn-login").addEventListener("click",doLogin);
 $("pass").addEventListener("keydown",e=>{if(e.key==="Enter")doLogin();});
 $("btn-logout").addEventListener("click",async()=>{await sb.auth.signOut();location.reload();});
 sb.auth.onAuthStateChange((ev,session)=>{ if(session) boot(); });
 boot();
 
+
+let CFG={};
+const S={get cfg(){return CFG;}, set cfg(v){CFG=v;}};
+const FLAVORS=[
+ {code:"C",name:"Sin quesear"},
+ {code:"Q",name:"Queso"},
+ {code:"PP",name:"Peperonni"},
+ {code:"H",name:"Hawaiana"},
+ {code:"Sup",name:"Suprema"},
+ {code:"3C",name:"3 carnes"},
+ {code:"P/H",name:"Peperonni/Hawaiana"},
+ {code:"P/S",name:"Peperonni/Suprema"},
+ {code:"P/M",name:"Peperonni/Mexicana"},
+ {code:"Pas",name:"Pastor"},
+ {code:"Jam",name:"Jamón"},
+ {code:"Mex",name:"Mexicana"},
+ {code:"Cub",name:"Cubana"}
+];
+
+const TORTILLA_PER_BOX_PLAIN={"tortilla-familiar":3,"tortilla-chica":2,"tortilla-canelo":1,"tortilla-sarten":1};
+
+const TORTILLA_PER_BOX_ESP={"tortilla-familiar":2,"tortilla-chica":2,"tortilla-canelo":1,"tortilla-sarten":1};
+
+const EXPLOSION_PRODUCTS={queso:"queso","pasta-pizza":"pasta",pepperoni:"pepperoni"};
+
+const RECIPES=[
+ {key:"familiar-queso",tortilla:"tortilla-familiar",code:"Q",label:"Queso Familiar",fields:["pasta","queso"]},
+ {key:"familiar-pepperoni",tortilla:"tortilla-familiar",code:"PP",label:"Peperonni Familiar",fields:["pasta","pepperoni","queso"]},
+ {key:"chica-queso",tortilla:"tortilla-chica",code:"Q",label:"Queso Chica",fields:["pasta","queso"]},
+ {key:"chica-pepperoni",tortilla:"tortilla-chica",code:"PP",label:"Peperonni Chica",fields:["pasta","pepperoni","queso"]}
+];
+
+const RECIPE_FIELDS={pasta:"Pasta p/ Pizza",pepperoni:"Pepperoni",queso:"Queso"};
+
+const DEFAULT_RECIPES={
+ "familiar-queso":{pasta:0.115,queso:0.2},
+ "familiar-pepperoni":{pasta:0.115,pepperoni:0.057,queso:0.2},
+ "chica-queso":{pasta:0.045,queso:0.07},
+ "chica-pepperoni":{pasta:0.045,pepperoni:0.0228,queso:0.07}
+};function num(v){const n=parseFloat(v);return isNaN(n)?0:n;}
+
+function fmt(n){if(!isFinite(n))n=0;const r=Math.round(n*1000)/1000;return String(r);}
+
+function flavorCellValue(rec,pid,code){
+  const stored=rec.flavors&&rec.flavors[pid]?rec.flavors[pid][code]:undefined;
+  const hasFl=partHasFlavors(rec,pid,1)||partHasFlavors(rec,pid,2);
+  if(pid==="tortilla-canelo"&&!hasFl){
+    const tot=invTotal(rec,pid);
+    if(tot!==0) return code==="C"?tot:0;
+    return stored==null||stored===""?0:stored;
+  }
+  return hasFl?flavorTotal(rec,pid,code):(stored==null||stored===""?0:stored);
+}
+
+function flavorPartTotal(rec,pid,part,code){
+  if(!rec) return 0;
+  const d=(rec.parts[String(part)]&&rec.parts[String(part)][pid])||{};
+  const fl=(d.flavors&&d.flavors[code])||{};
+  return num(fl.cajas)*tortillaPerBox(pid,code)+num(fl.sueltas);
+}
+
+function flavorTotal(rec,pid,code){ return flavorPartTotal(rec,pid,1,code)+flavorPartTotal(rec,pid,2,code); }
+
+function boxesFlavorPart(rec,pid,part,code){
+  if(!rec) return 0;
+  const d=(rec.parts[String(part)]&&rec.parts[String(part)][pid])||{};
+  if(!partHasFlavors(rec,pid,part)) return 0;
+  const fl=(d.flavors&&d.flavors[code])||{};
+  return num(fl.cajas);
+}
+
+function partialFlavorPart(rec,pid,part,code){
+  if(!rec) return 0;
+  const d=(rec.parts[String(part)]&&rec.parts[String(part)][pid])||{};
+  if(!partHasFlavors(rec,pid,part)) return 0;
+  const fl=(d.flavors&&d.flavors[code])||{};
+  return num(fl.sueltas)>0?1:0;
+}
+
+function boxesOfTypePart(rec,pid,part){
+  if(!rec) return 0;
+  const d=(rec.parts[String(part)]&&rec.parts[String(part)][pid])||{};
+  if(partHasFlavors(rec,pid,part)){
+    const fl=d.flavors||{};
+    return FLAVORS.reduce((a,f)=>{
+      const x=fl[f.code]||{};
+      return a+num(x.cajas)+(num(x.sueltas)>0?1:0);
+    },0);
+  }
+  // Compatibilidad con borradores de v1 (conteo general por cajas)
+  return num(d.cajas)+(num(d.sueltas)>0?1:0);
+}
+
+function partialsOfTypePart(rec,pid,part){
+  if(!rec) return 0;
+  const d=(rec.parts[String(part)]&&rec.parts[String(part)][pid])||{};
+  if(partHasFlavors(rec,pid,part)){
+    const fl=d.flavors||{};
+    return FLAVORS.reduce((a,f)=>a+((fl[f.code]&&num(fl[f.code].sueltas)>0)?1:0),0);
+  }
+  return num(d.sueltas)>0?1:0;
+}
+
+function cajasFamiliarTotal(rec){
+  return [1,2].reduce((a,part)=>a+boxesOfTypePart(rec,"tortilla-familiar",part)+boxesOfTypePart(rec,"tortilla-sarten",part),0)+vaciasTotal(rec,"caja-familiar-qp");
+}
+
+function cajasChicaTotal(rec){
+  return [1,2].reduce((a,part)=>a+boxesOfTypePart(rec,"tortilla-chica",part)+boxesOfTypePart(rec,"tortilla-canelo",part),0)+vaciasTotal(rec,"caja-chica");
+}
+
+function vaciasTotal(rec,pid){
+  return vaciasPart(rec,pid,1)+vaciasPart(rec,pid,2);
+}
+
+function partTotal(rec,pid,part){
+  if(!rec) return 0;
+  const cfg=S.cfg[pid]; if(!cfg) return 0;
+  const d=(rec.parts[String(part)]&&rec.parts[String(part)][pid])||{};
+  const p=PRODUCTS.find(x=>x.id===pid);
+  // Las cajas se calculan solas de las tortillas (no se cuentan a mano):
+  // los valores manuales viejos de cajas se ignoran para estos totales.
+  // Las cajas vacías sí se piden en el conteo (por parte) y también suman.
+  if(pid==="caja-familiar-qp") return boxesOfTypePart(rec,"tortilla-familiar",part)+boxesOfTypePart(rec,"tortilla-sarten",part)+num(d.vacias);
+  if(pid==="caja-chica") return boxesOfTypePart(rec,"tortilla-chica",part)+boxesOfTypePart(rec,"tortilla-canelo",part)+num(d.vacias);
+  // Tortillas: si el registro trae conteo por especialidades (historial
+  // anterior, incluido el canelo) se suman las especialidades; si no, se
+  // usa el conteo general por cajas (borradores v1 y el canelo simple).
+  if(p&&p.sec==="TORTILLAS"&&cfg.group==="contable"&&cfg.inPackage){
+    if(partHasFlavors(rec,pid,part)) return FLAVORS.reduce((a,f)=>a+flavorPartTotal(rec,pid,part,f.code),0);
+    // Compatibilidad con borradores/historial de v1 (conteo general por cajas)
+    return num(d.cajas)*num(cfg.qtyPerPackage)+num(d.sueltas);
+  }
+  if(cfg.group==="contable"){
+    // Pesar bolsa: cajas completas (cada caja = qtyPerPackage piezas, sin
+    // pesar) + peso del paquete suelto / peso por pieza, redondeado a
+    // piezas enteras. Ej. salsas sobre: caja de 500 sobres, sobre de 0.009 kg.
+    if(cfg.inPackage&&cfg.weighBag){
+      const wpp=num(cfg.weightPerPiece)>0?num(cfg.weightPerPiece):0.009;
+      return num(d.cajas)*num(cfg.qtyPerPackage)+Math.round(num(d.pesoBolsa)/wpp);
+    }
+    if(cfg.inPackage) return num(d.cajas)*num(cfg.qtyPerPackage)+num(d.sueltas);
+    return num(d.piezas);
+  }
+  let t=0;
+  // Bolsas: suma por tipo (bolsas_i × peso_i). Compat con borradores viejos:
+  // el campo "envases" valía como bolsas del primer tipo de bolsa.
+  const types=bagTypesOf(cfg);
+  const bolsas=Array.isArray(d.bolsas)?d.bolsas:null;
+  if(bolsas) types.forEach((ty,i)=>{ t+=num(bolsas[i])*num(ty.size); });
+  else if(num(d.envases)>0) t+=num(d.envases)*(types.length?num(types[0].size):num(cfg.envSize));
+  t+=num(d.sueltos);
+  // La báscula con recipiente solo se pesa en cocina (parte 2): en el cuarto
+  // frío el producto está en bolsas cerradas. Un valor viejo de báscula en
+  // cuarto frío se ignora.
+  if(Number(part)===2 && cfg.useTare && d.bascula!=null && d.bascula!=="") t+=Math.max(0,num(d.bascula)-num(cfg.tareWeight));
+  return t;
+}
+
+function invTotal(rec,pid){
+  let t=partTotal(rec,pid,1)+partTotal(rec,pid,2);
+  const exKey=EXPLOSION_PRODUCTS[pid];
+  if(exKey) t+=num(explosionOf(rec)[exKey]);
+  t+=num(rec.devmer&&rec.devmer[pid]);
+  return t;
+}
+
+function difOf(rec,pid){ return invTotal(rec,pid)-num(rec.kardex?rec.kardex[pid]:0); }
+
+function recipesOf(){
+  const r=S.cfg.recipes;
+  if(!r||typeof r!=="object") return JSON.parse(JSON.stringify(DEFAULT_RECIPES));
+  const out={};
+  RECIPES.forEach(def=>{
+    const base=DEFAULT_RECIPES[def.key];
+    const q=(r[def.key]&&typeof r[def.key]==="object")?r[def.key]:{};
+    out[def.key]={};
+    def.fields.forEach(f=>{
+      const v=q[f];
+      out[def.key][f]=(v!=null&&v!==""&&isFinite(num(v))&&num(v)>=0)?num(v):base[f];
+    });
+  });
+  return out;
+}
+
+function explosionTotals(rec){
+  const r=recipesOf();
+  let pasta=0,queso=0,pepperoni=0;
+  RECIPES.forEach(def=>{
+    const n=flavorTotal(rec,def.tortilla,def.code);
+    const q=r[def.key]||{};
+    pasta+=n*num(q.pasta); queso+=n*num(q.queso); pepperoni+=n*num(q.pepperoni);
+  });
+  const rd=v=>Math.round(v*1000)/1000;
+  return {pasta:rd(pasta),queso:rd(queso),pepperoni:rd(pepperoni)};
+}
+
+function explosionOf(rec){
+  if(rec&&rec.explosion&&rec.explosion.confirmed){
+    return {pasta:num(rec.explosion.pasta),queso:num(rec.explosion.queso),pepperoni:num(rec.explosion.pepperoni)};
+  }
+  return explosionTotals(rec);
+}
+
+function printCols(widths){
+  return "<colgroup>"+widths.map(w=>'<col style="width:'+w+'%">').join("")+"</colgroup>";
+}
+
+function printSheetHtml(rec){
+  const hdr=rec.header||{};
+  // En el PDF las casillas con valor 0 van vacías (como las deja la gerenta
+  // en el papel). z() aplica esa regla a cualquier número.
+  const z=(v)=>{const s=fmt(v);return s==="0"?"":s;};
+  const kOf=(pid)=>z(num(rec.kardex&&rec.kardex[pid]));
+  const flVal=(pid,code)=>z(num(flavorCellValue(rec,pid,code)));
+  /* Desglose de cajas como lo escribe la gerenta en el papel: las cajas del
+     tipo principal por especialidad en su columna; el total del tipo que se
+     empaca en ese tamaño va en una columna fija — el canelo en P/H —; la
+     caja parcial se escribe junto a las enteras de su especialidad ("8-1").
+     El desglose usa las primeras 12 especialidades (sin Cub): la casilla
+     de Cub queda vacía y las casillas de vacías, INV, KARDEX y DIF van
+     UNA CASILLA A LA DERECHA de donde estaban antes, alineadas con la
+     rejilla de TORTILLAS (vacías en DEV, INV en INV, KARDEX en KARDEX y
+     DIF en la última casilla). El total de sartén ya no se muestra como
+     casilla en Cub, pero SIGUE sumando al INV (cajasFamiliarTotal lo
+     cuenta); el total de canelo sigue en P/H. En CAJAS, las cajas vacías
+     contadas van en la columna DEV (en blanco si son 0); la DIF se
+     escribe en el PDF (INV − KARDEX, incluso si es 0) y la DEV de
+     tortillas y la T de DIF/T van en blanco (se llenan a mano en el
+     papel). La Dev/Mer de las cajas no se imprime en el PDF (para que la
+     DIF quede en la última casilla); en las demás secciones Dev/Mer SÍ
+     se muestra cuando hay devolución (en blanco si es 0). */
+  const cajaCells=(mainPid,extraPid,extraIdx,flavs)=>{
+    const list=flavs||FLAVORS;
+    return list.map((f,i)=>{
+      let boxes=[1,2].reduce((a,part)=>a+boxesFlavorPart(rec,mainPid,part,f.code),0);
+      let partials=[1,2].reduce((a,part)=>a+partialFlavorPart(rec,mainPid,part,f.code),0);
+      if(i===extraIdx){
+        const extraFull=[1,2].reduce((a,part)=>a+boxesOfTypePart(rec,extraPid,part)-partialsOfTypePart(rec,extraPid,part),0);
+        const extraPart=[1,2].reduce((a,part)=>a+partialsOfTypePart(rec,extraPid,part),0);
+        boxes+=extraFull; partials+=extraPart;
+      }
+      if(boxes===0&&partials===0) return '<td class="num"></td>';
+      return '<td class="num">'+(partials>0?boxes+"-"+partials:boxes)+'</td>';
+    }).join("");
+  };
+  const wT=[23,7].concat(Array(13).fill(3.31)).concat([5,7,8,7]);
+  // INGREDIENTES se queda como en la hoja original (casilla de parciales
+  // ancha con cuarto frío, cocina y explosión).
+  const wI=[23,7,40,8,7.5,8,6.5];
+  // SALSAS/ADEREZOS/REFRESCOS/DESECHABLES: 7 columnas en total
+  // (PRODUCTO, UM, parciales, Dev/Mer, INV, KARDEX, DIF). La casilla de
+  // parciales (cuarto frío y cocina) va un poco más ancha para que quepan
+  // bien los datos; Dev/Mer, INV, KARDEX y DIF miden igual entre sí.
+  const wP=[34,8,14,11,11,11,11];
+  let h='<div class="psheet">';
+  // Encabezado
+  h+='<table class="phead"><tr>'
+    +'<td style="width:38%"><b>SUCURSAL:</b> '+esc(hdr.sucursal||"")+'</td>'
+    +'<td style="width:38%"><b>TURNO:</b> '+esc(hdr.turno||"")+'</td>'
+    +'<td class="plogo" rowspan="2"><svg width="58" height="46" viewBox="0 0 100 78" xmlns="http://www.w3.org/2000/svg"><polygon points="3,3 97,3 50,75" fill="none" stroke="#000" stroke-width="2"/><text x="50" y="20" text-anchor="middle" font-size="10" font-weight="bold" font-family="Arial,sans-serif">FANATICOS</text><text x="50" y="33" text-anchor="middle" font-size="8" font-family="Arial,sans-serif">DE LA</text><text x="50" y="50" text-anchor="middle" font-size="12" font-weight="bold" font-family="Arial,sans-serif">PIZZA</text></svg><div class="pupd">Actualizado Junio 2025 Op</div></td></tr>'
+    +'<tr><td><b>FECHA:</b> '+esc(hdr.fecha||"")+'</td><td><b>HORA:</b> '+esc(hdr.hora||"")+'</td></tr></table>';
+  // CAJAS: misma rejilla que TORTILLAS (19 columnas): desglose de 12
+  // especialidades (sin Cub, esa casilla queda vacía), vacías en DEV,
+  // INV en INV, KARDEX en KARDEX y DIF en la última casilla.
+  h+='<table class="ptable">'+printCols(wT)
+    +'<tr><th>PRODUCTOS</th><th>UM</th>'+("<th></th>").repeat(17)+'</tr>'
+    +'<tr class="band"><th>CAJAS</th><th>UM</th>'+("<th></th>").repeat(17)+'</tr>';
+  PRODUCTS.filter(p=>p.sec==="CAJAS").forEach(p=>{
+    const cells=p.id==="caja-familiar-qp"?cajaCells("tortilla-familiar","tortilla-sarten",12,FLAVORS.slice(0,12)):cajaCells("tortilla-chica","tortilla-canelo",6,FLAVORS.slice(0,12));
+    h+='<tr><td class="pn">'+esc(p.name)+'</td><td class="um">'+esc(p.um)+'</td>'+cells+'<td class="num"></td><td class="num">'+z(vaciasTotal(rec,p.id))+'</td><td class="num">'+z(invTotal(rec,p.id))+'</td><td class="num">'+kOf(p.id)+'</td><td class="num">'+fmt(difOf(rec,p.id))+'</td></tr>';
+  });
+  h+='</table>';
+  // TORTILLAS
+  h+='<table class="ptable">'+printCols(wT)
+    +'<tr class="band"><th>TORTILLAS</th><th>UM</th>'+FLAVORS.map(f=>"<th>"+f.code+"</th>").join("")+'<th>DEV</th><th>INV</th><th>KARDEX</th><th>DIF</th></tr>';
+  PRODUCTS.filter(p=>p.sec==="TORTILLAS").forEach(p=>{
+    // La casilla DEV lleva la Dev/Mer de la tortilla (la DEV manual de
+    // tortillas no se imprime: se llena a mano en el papel).
+    h+='<tr><td class="pn">'+esc(p.name)+'</td><td class="um">'+esc(p.um)+'</td>'
+      +FLAVORS.map(f=>'<td class="num">'+flVal(p.id,f.code)+'</td>').join("")
+      +'<td class="num">'+z(num(rec.devmer&&rec.devmer[p.id]))+'</td><td class="num"><b>'+z(invTotal(rec,p.id))+'</b></td><td class="num">'+kOf(p.id)+'</td><td class="num">'+fmt(difOf(rec,p.id))+'</td></tr>';
+  });
+  h+='</table>';
+  // INGREDIENTES
+  h+='<table class="ptable">'+printCols(wI)
+    +'<tr class="band"><th>INGREDIENTES</th><th>UM</th><th></th><th>Dev/Mer</th><th>INV.</th><th>KARDEX</th><th>DIF/ T</th></tr>';
+  PRODUCTS.filter(p=>p.sec==="INGREDIENTES").forEach(p=>{
+    const inv=invTotal(rec,p.id);
+    // Tercer tercio: la explosión (solo Queso, Pasta p/ Pizza y
+    // Pepperoni). En esos tres renglones el total se muestra AUNQUE sea 0
+    // (se lee "0"): es la única excepción a la regla de ceros vacíos del
+    // PDF. En los demás renglones el tercer tercio queda vacío.
+    const exKey=EXPLOSION_PRODUCTS[p.id];
+    const exVal=exKey?num(explosionOf(rec)[exKey]):0;
+    h+='<tr><td class="pn">'+esc(p.name)+'</td><td class="um">'+esc(p.um)+'</td>'
+      +'<td><span style="display:inline-block;width:33%;text-align:center">'+z(partTotal(rec,p.id,1))+'</span><span style="display:inline-block;width:33%;text-align:center">'+z(partTotal(rec,p.id,2))+'</span><span style="display:inline-block;width:33%;text-align:center">'+(exKey?fmt(exVal):"")+'</span></td>'
+      +'<td class="num">'+z(num(rec.devmer&&rec.devmer[p.id]))+'</td><td class="num"><b>'+z(inv)+'</b></td><td class="num">'+kOf(p.id)+'</td><td class="num">'+fmt(difOf(rec,p.id))+'</td></tr>';
+  });
+  h+='</table>';
+  // SALSAS + ADEREZOS y REFRESCOS + DESECHABLES, lado a lado
+  function pairTable(sec,title,invLabel,kardLabel){
+    let t='<table class="ptable">'+printCols(wP)
+      +'<tr class="band"><th>'+title+'</th><th>UM</th><th></th><th>Dev/Mer</th><th>'+invLabel+'</th><th>'+kardLabel+'</th><th>DIF</th></tr>';
+    PRODUCTS.filter(p=>p.sec===sec).forEach(p=>{
+      t+='<tr><td class="pn">'+esc(p.name)+'</td><td class="um">'+esc(p.um)+'</td><td class="pp"><span class="ppf"><span>'+z(partTotal(rec,p.id,1))+'</span><span>'+z(partTotal(rec,p.id,2))+'</span></span></td><td class="num">'+z(num(rec.devmer&&rec.devmer[p.id]))+'</td><td class="num"><b>'+z(invTotal(rec,p.id))+'</b></td><td class="num">'+kOf(p.id)+'</td><td class="num">'+fmt(difOf(rec,p.id))+'</td></tr>';
+    });
+    return t+'</table>';
+  }
+  h+='<table class="ppair"><tr><td>'+pairTable("SALSAS","SALSAS","INV","KARD")+'</td><td>'+pairTable("ADEREZOS","ADEREZOS","INV.","KARDEX")+'</td></tr></table>';
+  h+='<table class="ppair"><tr><td>'+pairTable("REFRESCOS","REFRESCOS","INV","KARD")+'</td><td>'+pairTable("DESECHABLES","DESECHABLES","INV","KARDEX")+'</td></tr></table>';
+  // Firmas
+  h+='<table class="psigns"><tr>'
+    +'<td><div class="ln"></div><div class="lb">Firma del Gerente</div></td>'
+    +'<td><div class="ln"></div><div class="lb">Firma del Cajero</div></td>'
+    +'<td><div class="ln"></div><div class="lb">Firma del Gerente de zona / Auditor</div></td>'
+    +'</tr></table>';
+  return h+'</div>';
+}
+
+function renderPrintSheet(rec){
+  const el=document.getElementById("printSheet");
+  if(el) el.innerHTML=rec?printSheetHtml(rec):"";
+}
+
 </script>
-</body>
-</html>
