@@ -461,7 +461,7 @@ document.querySelectorAll(".mainnav button").forEach(b=>b.addEventListener("clic
       const sinFaltantes = totalProducts - faltantes;
       const pctSin = Math.round((sinFaltantes/totalProducts)*100);
       let estado="Perfecto";
-      if(pctSin<50) estado="Revisión inmediata";
+      if(pctSin<50) estado="Requiere revisión";
       else if(pctSin<=79) estado="Pendiente de revisión";
       else if(pctSin<=99) estado="Bien";
       else estado="Perfecto";
