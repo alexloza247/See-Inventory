@@ -34,8 +34,8 @@ input{width:100%;padding:12px;border:1px solid #EAD9B8;border-radius:10px;font-s
 .line.hl{background:#FFF3E0;border:1px solid #E8C88A;border-radius:8px;padding:6px 8px;margin:4px 0;font-weight:700}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;background:#3A2A1A;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;z-index:99}
 .hidden{display:none!important}
-.mainnav{display:flex;gap:8px;margin-bottom:12px;justify-content:center;max-width:640px;margin-left:auto;margin-right:auto;align-items:center}
-.mainnav button{flex:0 0 140px;padding:10px 0;font-size:14px;text-align:center;box-sizing:border-box;border:none;border-radius:10px;background:#F0E2C8;color:#8E1616;font-weight:700;cursor:pointer}
+.mainnav{display:grid;grid-template-columns:140px 140px 140px;gap:8px;margin-bottom:12px;justify-content:center;max-width:640px;margin-left:auto;margin-right:auto}
+.mainnav button{width:140px;padding:10px 0;font-size:14px;text-align:center;box-sizing:border-box;justify-self:center;border:none;border-radius:10px;background:#F0E2C8;color:#8E1616;font-weight:700;cursor:pointer}
 .mainnav button.active{background:#8E1616;color:#fff}
 .tabs{display:flex;gap:8px;overflow-x:auto;padding:4px 0 8px}
 .tabs button{flex:0 0 auto;padding:10px 14px;border:none;border-radius:20px;background:#F0E2C8;color:#8E1616;font-weight:700;cursor:pointer}
@@ -437,7 +437,7 @@ document.querySelectorAll(".mainnav button").forEach(b=>b.addEventListener("clic
         h+='<button class="cal-day" data-date="'+ds+'" '+(isFuture?'disabled ':'')+'style="padding:8px 2px;border:none;border-radius:8px;background:'+bg+';color:'+fg+';cursor:'+(isFuture?'not-allowed':'pointer')+';font-weight:700;'+(isFuture?'opacity:0.6':'')+'">'+d+'</button>';
       }
       h+='</div><div style="margin-top:8px;font-size:12px;display:flex;gap:12px;flex-wrap:wrap"><span><span style="display:inline-block;width:10px;height:10px;background:#2E7D32;border-radius:3px"></span> Todas</span><span><span style="display:inline-block;width:10px;height:10px;background:#F9A825;border-radius:3px"></span> Falta alguna</span><span><span style="display:inline-block;width:10px;height:10px;background:#C62828;border-radius:3px"></span> Mitad o más sin inventario</span><span><span style="display:inline-block;width:10px;height:10px;background:#BDBDBD;border-radius:3px"></span> Ninguna sucursal</span></div></div>';
-      $("branches").innerHTML='<div style="display:flex;gap:20px;flex-wrap:wrap;align-items:stretch;width:100%;justify-content:space-between"><div style="flex:1 1 48%;min-width:320px">'+h+'</div><div id="cal-list" style="flex:1 1 48%;min-width:320px"><div class="card"><p class="muted">Selecciona un día del calendario</p></div></div></div>';
+      $("branches").innerHTML='<div style="display:flex;gap:20px;flex-wrap:wrap;align-items:stretch;width:100%;justify-content:space-between"><div style="flex:0 0 38%;min-width:300px">'+h+'</div><div id="cal-list" style="flex:1 1 55%;min-width:320px"><div class="card"><p class="muted">Selecciona un día del calendario</p></div></div></div>';
       const atMin = (calYear===minDate.getFullYear() && calMonth===minDate.getMonth());
       const prevBtn=$("cal-prev"); if(prevBtn) prevBtn.disabled=atMin; if(prevBtn) prevBtn.style.opacity=atMin?0.4:1;
       $("cal-prev").addEventListener("click",()=>{ if(atMin) return; calMonth--; if(calMonth<0){calMonth=11;calYear--;} renderCal();});
