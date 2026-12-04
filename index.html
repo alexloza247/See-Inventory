@@ -898,12 +898,10 @@ function resumenHtml(rec){
           h+=line(f.code+" · "+f.name,fmt(num(flavorCellValue(rec,p.id,f.code))));
         });
       }
-      if(sec!=="CAJAS"&&sec!=="TORTILLAS"){
-        h+=line("Cuarto frío",fmt(partTotal(rec,p.id,1)));
-        h+=line("Cocina",fmt(partTotal(rec,p.id,2)));
-        const exKey=EXPLOSION_PRODUCTS[p.id];
-        if(exKey) h+=line("Explosión",fmt(num(explosionOf(rec)[exKey])));
-      }
+      h+=line("Cuarto frío",fmt(partTotal(rec,p.id,1)));
+      h+=line("Cocina",fmt(partTotal(rec,p.id,2)));
+      const exKey=EXPLOSION_PRODUCTS[p.id];
+      if(exKey) h+=line("Explosión",fmt(num(explosionOf(rec)[exKey])));
       h+=line("Devolución/Merma",dmOf(p.id));
       h+=line("Inventario",fmt(inv),true);
       h+=line("Kardex",kardOf(p.id),true);
