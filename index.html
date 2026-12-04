@@ -518,6 +518,7 @@ document.querySelectorAll(".mainnav button").forEach(b=>b.addEventListener("clic
       return {missingDays,faltantes,sobrantes,estado,detalles,total:invs.length,inventarioEstado,kardexEstado};
     }
     async function renderResumen(){
+      await syncReviewsLoad();
       const stats=[];
       for(const br of branches){
         try{
@@ -1278,6 +1279,26 @@ const DEFAULT_RECIPES={
 };
 let CFG=defaultCfg();
 const S={get cfg(){return CFG;}, set cfg(v){CFG=v;}};
+
+async function syncReviewsLoad(){
+  try{
+    const {data:{user}}=await sb.auth.getUser(); if(!user) return;
+    const {data,error}=await sb.from("supervisor_reviews").select("branch,fecha,revisado").eq("supervisor_id",user.id);
+    if(error||!data) return;
+    data.forEach(r=>{ try{ localStorage.setItem('see-revisado-'+r.branch+'-'+r.fecha, r.revisado?'1':'0'); }catch(e){} });
+  }catch(e){}
+}
+async function syncReviewSet(branch,fecha,revisado){
+  try{
+    const {data:{user}}=await sb.auth.getUser(); if(!user) return;
+    if(revisado){
+      await sb.from("supervisor_reviews").upsert({branch,fecha,revisado:true,supervisor_id:user.id,updated_at:new Date().toISOString()},{onConflict:"branch,fecha,supervisor_id"});
+    }else{
+      await sb.from("supervisor_reviews").delete().eq("branch",branch).eq("fecha",fecha).eq("supervisor_id",user.id);
+    }
+  }catch(e){}
+}
+
 
 function compatCfg(){
   PRODUCTS.forEach(p=>{
