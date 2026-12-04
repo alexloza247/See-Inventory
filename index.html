@@ -510,8 +510,7 @@ document.querySelectorAll(".mainnav button").forEach(b=>b.addEventListener("clic
       else estado="Perfecto";
       if(missingDays>0 && estado==="Perfecto") estado="Pendiente de revisión";
       const detalles=[];
-      if(faltantes>=5) detalles.push("hay varios faltantes");
-      else if(faltantes>0) detalles.push("hay faltantes");
+      if(faltantes>0) detalles.push(estado==="Requiere revisión" && faltantes>=5 ? "hay varios faltantes" : "hay faltantes");
       if(missingDays>0) detalles.push(missingDays+" día"+(missingDays>1?"s":"")+" sin inventario");
       // No mostrar Todo en orden
       const inventarioEstado=invs.length?"Completado":"Pendiente";
