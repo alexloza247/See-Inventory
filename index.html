@@ -563,7 +563,7 @@ document.querySelectorAll(".mainnav button").forEach(b=>b.addEventListener("clic
       const startDay=first.getDay();
       const daysInMonth=new Date(calYear,calMonth+1,0).getDate();
       const monthName=first.toLocaleDateString("es-MX",{month:"long",year:"numeric"}).replace(/^\w/,c=>c.toUpperCase());
-      let h='<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><button id="cal-prev" class="btn ghost" style="width:auto;padding:6px 12px;flex:0 0 auto">←</button><b>'+esc(monthName)+'</b><button id="cal-next" class="btn ghost" style="width:auto;padding:6px 12px;flex:0 0 auto">→</button></div>';
+      let h='<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><button id="cal-prev" class="btn ghost" style="width:auto;padding:6px 12px;flex:0 0 auto">←</button><b>'+esc(monthName)+'</b><button id="cal-next" class="btn ghost" style="width:auto;padding:6px 12px;flex:0 0 auto">→</button></div><p style="text-align:center;color:#8E1616;font-weight:600;margin:0 0 10px;font-size:14px">Visualización de inventarios en cada sucursal por día</p>';
       h+='<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:12px">';
       ["Do","Lu","Ma","Mi","Ju","Vi","Sá"].forEach(d=>h+='<div><b>'+d+'</b></div>');
       for(let i=0;i<startDay;i++) h+='<div></div>';
