@@ -98,7 +98,8 @@ h3.sec{margin:16px 0 6px;color:#8E1616}
   </div>
 </header>
 <main>
-  <div id="login-view" class="card">
+  <div id="loading-view" class="card"><p class="muted">Cargando…</p></div>
+  <div id="login-view" class="card hidden">
     <h2 style="margin-top:0">Iniciar sesión</h2>
     <p class="muted">Supervisor</p>
     <label class="f">Usuario</label>
@@ -229,6 +230,7 @@ async function doLogin(){
 }
 async function boot(){
   const {data:{user}}=await sb.auth.getUser();
+  $("loading-view").classList.add("hidden");
   if(!user){$("login-view").classList.remove("hidden");$("app-view").classList.add("hidden");return;}
   currentUser=user;
   // perfil
