@@ -885,7 +885,8 @@ function resumenHtml(rec){
   SECTIONS.forEach(sec=>{
     h+='<h3 class="sec" data-resumen-sec="'+sec+'">'+sec+'</h3>';
     PRODUCTS.filter(p=>p.sec===sec).forEach(p=>{
-      const inv=invTotal(rec,p.id);
+      const _t=(rec._totals&&rec._totals[p.id])||null;
+      const inv=_t?_t.inv:invTotal(rec,p.id);
       h+='<div class="prod resumen-prod" data-row="'+p.id+'" data-name="'+esc(p.name)+'"><div class="prod-head"><span><b>'+esc(p.name)+'</b> <span class="um">'+esc(p.um)+'</span></span></div><div class="resumen-lines">';
       if(sec==="CAJAS"){
         const vac=vaciasTotal(rec,p.id);
@@ -898,14 +899,14 @@ function resumenHtml(rec){
           h+=line(f.code+" · "+f.name,fmt(num(flavorCellValue(rec,p.id,f.code))));
         });
       }
-      h+=line("Cuarto frío",fmt(partTotal(rec,p.id,1)));
-      h+=line("Cocina",fmt(partTotal(rec,p.id,2)));
+      h+=line("Cuarto frío",fmt(_t?_t.cf:partTotal(rec,p.id,1)));
+      h+=line("Cocina",fmt(_t?_t.cocina:partTotal(rec,p.id,2)));
       const exKey=EXPLOSION_PRODUCTS[p.id];
       if(exKey) h+=line("Explosión",fmt(num(explosionOf(rec)[exKey])));
       h+=line("Devolución/Merma",dmOf(p.id));
       h+=line("Inventario",fmt(inv),true);
       h+=line("Kardex",kardOf(p.id),true);
-      h+=line("DIF",fmt(difOf(rec,p.id)),true,true);
+      h+=line("DIF",fmt(_t?_t.dif:difOf(rec,p.id)),true,true);
       h+='</div></div>';
     });
   });
