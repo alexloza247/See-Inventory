@@ -250,6 +250,7 @@ async function boot(){
   $("login-view").classList.add("hidden");
   $("app-view").classList.remove("hidden");
   $("detail").classList.add("hidden");
+  document.querySelectorAll(".mainnav button").forEach((x,i)=>x.classList.toggle("active",i===0));
   await loadInventories();
 }
 async function loadInventories(){
