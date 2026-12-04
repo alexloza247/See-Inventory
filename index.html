@@ -24,7 +24,7 @@ input{width:100%;padding:12px;border:1px solid #EAD9B8;border-radius:10px;font-s
 .branch-section{margin:22px 0}
 .branch-head{background:#8E1616;color:#fff;padding:12px 14px;border-radius:12px;font-weight:800;font-size:17px;display:flex;justify-content:space-between;align-items:center}
 .branch-head span{font-size:13px;font-weight:600;opacity:.9}
-.inv-card{background:#fff;border-radius:12px;padding:14px;margin:10px 0;border:1px solid #F0E2C8;cursor:pointer}
+.inv-card{position:relative;overflow:visible;background:#fff;border-radius:12px;padding:14px;margin:10px 0;border:1px solid #F0E2C8;cursor:pointer}
 .inv-card:active{transform:scale(.99)}
 .inv-card b{font-size:16px}
 .inv-meta{color:#9A7B4F;font-size:13px;margin-top:4px}
@@ -107,7 +107,7 @@ h3.sec{margin:16px 0 6px;color:#8E1616}
   .header-user{font-size:12px; right:8px}
   main{padding:12px !important}
   .card{padding:12px !important}
-  .inv-card{padding:10px !important}
+  .inv-card{position:relative;overflow:visible;padding:10px !important}
   #branches > div{display:block !important}
   #branches > div > div{width:100% !important; min-width:0 !important; margin-bottom:12px}
   .cal-day{padding:6px 1px !important; font-size:12px}
@@ -119,7 +119,7 @@ h3.sec{margin:16px 0 6px;color:#8E1616}
 @media (min-width:1024px){
   main{padding:24px 32px !important}
   .card{padding:16px !important; font-size:14px}
-  .inv-card{padding:12px !important; font-size:14px}
+  .inv-card{position:relative;overflow:visible;padding:12px !important; font-size:14px}
   .cal-day{padding:10px 3px !important; font-size:14px !important}
   #branches > div > div{flex:1 1 45% !important}
   header h1{font-size:26px !important}
@@ -494,19 +494,19 @@ document.querySelectorAll(".mainnav button").forEach(b=>b.addEventListener("clic
       stats.forEach(s=>{
         const color=s.estado==="Perfecto"?"#2E7D32":(s.estado==="Bien"?"#7CB342":(s.estado==="Pendiente de revisión"?"#F9A825":"#C62828"));
         const revKey='see-revisado-'+s.br+'-'+period; const isRev=localStorage.getItem(revKey)==='1';
-        h+='<div class="inv-card" data-br="'+esc(s.br)+'" data-revkey="'+esc(revKey)+'" style="border-left:6px solid '+color+'"><label style="position:absolute;top:10px;right:10px;cursor:pointer"><input type="checkbox" class="rev-check" data-key="'+esc(revKey)+'" '+(isRev?'checked':'')+' style="width:20px;height:20px"></label><b>'+esc(s.br)+'</b><div class="inv-meta">Gerente: '+esc(s.mgr)+'</div><div class="inv-meta">Estado: <b style="color:'+color+'">'+s.estado+(s.detalles&&s.detalles.length&&s.estado!=="Perfecto"?(", "+s.detalles.join(", ")):"")+'</b></div><div class="inv-meta" style="margin-top:10px">Inventario: <b>'+s.inventarioEstado+'</b></div><div class="inv-meta">Kardex: <b>'+s.kardexEstado+'</b></div><div class="inv-meta">'+(s.estado==="Perfecto"?s.detalles.map(esc).join(" · "):"")+'</div><div class="rev-note" style="margin-top:8px;font-weight:700;color:'+(isRev?'#2E7D32':'#C62828')+'">'+(isRev?'Revisado':'No revisado')+'</div></div>';
+        h+='<div class="inv-card" data-br="'+esc(s.br)+'" data-revkey="'+esc(revKey)+'" style="border-left:6px solid '+color+'"><label style="position:absolute;top:10px;right:10px;cursor:pointer;z-index:10;background:#fff;border-radius:4px;padding:2px"><input type="checkbox" class="rev-check" data-key="'+esc(revKey)+'" '+(isRev?'checked':'')+' style="width:22px;height:22px;accent-color:#8E1616;cursor:pointer"></label><b>'+esc(s.br)+'</b><div class="inv-meta">Gerente: '+esc(s.mgr)+'</div><div class="inv-meta">Estado: <b style="color:'+color+'">'+s.estado+(s.detalles&&s.detalles.length&&s.estado!=="Perfecto"?(", "+s.detalles.join(", ")):"")+'</b></div><div class="inv-meta" style="margin-top:10px">Inventario: <b>'+s.inventarioEstado+'</b></div><div class="inv-meta">Kardex: <b>'+s.kardexEstado+'</b></div><div class="inv-meta">'+(s.estado==="Perfecto"?s.detalles.map(esc).join(" · "):"")+'</div><div class="rev-note" style="margin-top:8px;font-weight:700;color:'+(isRev?'#2E7D32':'#C62828')+'">'+(isRev?'Revisado':'No revisado')+'</div></div>';
       });
       h+='</div></div>';
       $("branches").innerHTML=h;
       $("branches").querySelectorAll(".per-btn").forEach(b=>b.addEventListener("click",()=>{period=b.dataset.per; renderResumen();}));
-      $("branches").querySelectorAll(".rev-check").forEach(c=>c.addEventListener("change",()=>{
+      $("branches").querySelectorAll(".rev-check").forEach(c=>{ c.addEventListener("click",e=>e.stopPropagation()); c.addEventListener("change",()=>{
         const want=c.checked; const key=c.dataset.key;
         $("rev-modal-msg").textContent=want?"¿Marcar como revisado?":"¿Marcar como sin revisar?";
         $("rev-modal").classList.remove("hidden");
         $("rev-confirm").onclick=()=>{ if(want) localStorage.setItem(key,"1"); else localStorage.removeItem(key); const card=c.closest("[data-br]"); const note=card&&card.querySelector(".rev-note"); if(note){ note.textContent=want?"Revisado":"No revisado"; note.style.color=want?"#2E7D32":"#C62828"; } $("rev-modal").classList.add("hidden"); };
         $("rev-cancel").onclick=()=>{ c.checked=!want; $("rev-modal").classList.add("hidden"); };
-      }));
-      $("branches").querySelectorAll("[data-br]").forEach(el=>el.addEventListener("click",()=>{activeBranch=el.dataset.br; renderBranches();}));
+      }); });
+      $("branches").querySelectorAll("[data-br]").forEach(el=>el.addEventListener("click",e=>{ if(e.target.closest(".rev-check")||e.target.closest("label")) return; activeBranch=el.dataset.br; renderBranches(); }));
     }
     renderResumen();
   }
