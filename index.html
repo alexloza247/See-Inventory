@@ -8,7 +8,7 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#FBF3E4;color:#3A2A1A}
-header{background:#8E1616;color:#fff;padding:10px 120px 10px 16px;position:relative;display:flex;align-items:center;min-height:48px;box-sizing:border-box}
+header{background:#8E1616;color:#fff;padding:10px 120px 10px 16px;position:sticky;top:0;z-index:50;display:flex;align-items:center;min-height:48px;box-sizing:border-box}
 .header-user{position:absolute;top:50%;transform:translateY(-50%);right:12px;text-align:right;font-size:13px;display:flex;align-items:center;gap:6px}
 .header-user button{background:rgba(255,255,255,.2);color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:14px;padding:4px 10px;font-size:12px;cursor:pointer;margin-top:4px}
 header h1{margin:0;font-size:22px}
@@ -35,7 +35,7 @@ input{width:100%;padding:12px;border:1px solid #EAD9B8;border-radius:10px;font-s
 .line.hl{background:#FFF3E0;border:1px solid #E8C88A;border-radius:8px;padding:6px 8px;margin:4px 0;font-weight:700}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;background:#3A2A1A;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;z-index:99}
 .hidden{display:none!important}
-.mainnav{display:flex;gap:6px;margin-bottom:16px;justify-content:center;background:#F5E6CC;padding:6px;border-radius:16px;max-width:520px;margin-left:auto;margin-right:auto;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.mainnav{display:flex;gap:6px;margin:8px auto 12px;justify-content:center;background:#F5E6CC;padding:6px;border-radius:16px;max-width:520px;box-shadow:0 2px 8px rgba(0,0,0,.08);position:sticky;top:56px;z-index:49}
 .mainnav button{flex:1;padding:12px 0;font-size:14px;text-align:center;box-sizing:border-box;border:none;border-radius:12px;background:transparent;color:#8E1616;font-weight:700;cursor:pointer;transition:all .2s}
 .mainnav button.active{background:#8E1616;color:#fff;box-shadow:0 2px 6px rgba(142,22,22,.35)}
 .tabs{display:flex;gap:8px;overflow-x:auto;padding:4px 0 8px}
@@ -142,7 +142,7 @@ h3.sec{margin:16px 0 6px;color:#8E1616}
 </header>
 <main>
   <div id="loading-view" class="card"><p class="muted">Cargando…</p></div>
-  <div id="login-view" class="card hidden">
+  <div id="login-view" class="card hidden" style="max-width:340px;margin:24px auto">
     <h2 style="margin-top:0">Iniciar sesión</h2>
     <p class="muted">Supervisor</p>
     <label class="f">Usuario</label>
@@ -464,7 +464,7 @@ document.querySelectorAll(".mainnav button").forEach(b=>b.addEventListener("clic
     const supName=(currentProfile&&(currentProfile.user_name||currentProfile.email))||"Supervisor";
     const displayName=supName.includes("@")?supName.split("@")[0].replace(/\./g," ").toUpperCase():supName.toUpperCase();
     function localDateStr(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
-    let period=localDateStr(new Date());
+    let period=localStorage.getItem("see-period")||localDateStr(new Date());
     function daysInPeriod(p){
       return [p];
     }
@@ -529,7 +529,7 @@ document.querySelectorAll(".mainnav button").forEach(b=>b.addEventListener("clic
       }
       const needReview=stats.filter(s=>localStorage.getItem('see-revisado-'+s.br+'-'+period)!=='1').length;
       let h='<div class="card"><h2 style="margin:0 0 12px">¡Hola, '+esc(displayName)+'!</h2>';
-      h+='<p style="margin:0 0 12px;font-weight:700;color:'+(needReview?'#8E1616':'#2E7D32')+'">'+(needReview?('Hay '+needReview+' sucursal'+(needReview>1?'es':'')+' que debes revisar'):'Todo en orden')+'</p>';
+      h+='<p id="need-review-msg" style="margin:0 0 12px;font-weight:700;color:'+(needReview?'#8E1616':'#2E7D32')+'">'+(needReview?('Hay '+needReview+' sucursal'+(needReview>1?'es':'')+' que debes revisar'):'Todo en orden')+'</p>';
       h+='<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap"><div style="display:flex;gap:6px;width:fit-content;max-width:100%;overflow-x:auto;padding:6px;background:#F5E6CC;border-radius:16px;box-shadow:0 2px 8px rgba(0,0,0,.08)">';
       recentDays().forEach(ds=>{ h+='<button class="per-btn '+(period===ds?"active":"")+'" data-per="'+ds+'" style="white-space:nowrap">'+esc(dayLabel(ds))+'</button>'; });
       h+='</div></div>';
@@ -541,7 +541,7 @@ document.querySelectorAll(".mainnav button").forEach(b=>b.addEventListener("clic
       });
       h+='</div></div>';
       $("branches").innerHTML=h;
-      $("branches").querySelectorAll(".per-btn").forEach(b=>b.addEventListener("click",()=>{period=b.dataset.per; renderResumen();}));
+      $("branches").querySelectorAll(".per-btn").forEach(b=>b.addEventListener("click",()=>{period=b.dataset.per; try{localStorage.setItem("see-period",period);}catch(e){} renderResumen();}));
       const markAll=(want)=>{
         $("rev-modal-msg").textContent=want?"¿Marcar todos como revisados?":"¿Marcar todos como no revisados?";
         $("rev-modal").classList.remove("hidden");
@@ -555,7 +555,7 @@ document.querySelectorAll(".mainnav button").forEach(b=>b.addEventListener("clic
         const want=c.checked; const key=c.dataset.key;
         $("rev-modal-msg").textContent=want?"¿Marcar como revisado?":"¿Marcar como sin revisar?";
         $("rev-modal").classList.remove("hidden");
-        $("rev-confirm").onclick=()=>{ if(want) localStorage.setItem(key,"1"); else localStorage.removeItem(key); const fecha=key.slice(-10); const brName=key.slice(13,-11); syncReviewSet(brName,fecha,want); const card=c.closest("[data-br]"); const note=card&&card.querySelector(".rev-note"); if(note){ note.textContent=want?"Revisado":"No revisado"; note.style.color=want?"#2E7D32":"#C62828"; } $("rev-modal").classList.add("hidden"); };
+        $("rev-confirm").onclick=()=>{ if(want) localStorage.setItem(key,"1"); else localStorage.removeItem(key); const fecha=key.slice(-10); const brName=key.slice(13,-11); syncReviewSet(brName,fecha,want); const card=c.closest("[data-br]"); const note=card&&card.querySelector(".rev-note"); if(note){ note.textContent=want?"Revisado":"No revisado"; note.style.color=want?"#2E7D32":"#C62828"; } const nr=stats.filter(s=>localStorage.getItem('see-revisado-'+s.br+'-'+period)!=='1').length; const msgEl=$("need-review-msg"); if(msgEl){ msgEl.textContent=nr?('Hay '+nr+' sucursal'+(nr>1?'es':'')+' que debes revisar'):'Todo en orden'; msgEl.style.color=nr?'#8E1616':'#2E7D32'; } $("rev-modal").classList.add("hidden"); };
         $("rev-cancel").onclick=()=>{ c.checked=!want; $("rev-modal").classList.add("hidden"); };
       }); });
       $("branches").querySelectorAll("[data-br]").forEach(el=>el.addEventListener("click",e=>{ if(e.target.closest(".rev-check")||e.target.closest("label")) return; const br=el.dataset.br; const inv=inventories.find(i=>{const b=i.branch||(i.data&&i.data.header&&i.data.header.sucursal); const f=(i.data&&i.data.header&&i.data.header.fecha)||i.fecha; return b===br && f===period;}); if(inv){ showDetail(inv.id); } else { activeBranch=br; renderBranches(); } }));
