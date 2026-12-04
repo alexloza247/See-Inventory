@@ -397,9 +397,27 @@ async function showDetail(id){
   h+='<h2 style="margin:12px 0 6px">Resumen</h2>';
   h+='<div class="card"><p class="muted" style="margin:0"><b>'+esc(hdr.sucursal||inv.branch||"Sin sucursal")+'</b></p><p class="muted" style="margin:4px 0 0">'+esc(fechaLarga(hdr.fecha||inv.fecha||""))+(hdr.hora?(' · '+esc(hora12(hdr.hora))):"")+(hdr.turno?(' · '+esc(hdr.turno)):"")+'</p>'+((hdr.hechoPor||inv.user_name)?('<p class="muted" style="margin:4px 0 0">Realizado por '+esc(hdr.hechoPor||inv.user_name)+'</p>'):"")+'</div>';
   h+='<button class="btn primary no-print" id="btn-print" style="width:100%;margin:8px 0">🖨️ Imprimir / Compartir PDF</button>';
+  h+='<div style="margin:10px 0 4px"><input type="search" id="see-search" placeholder="🔍 Buscar producto..." autocomplete="off" style="width:100%;padding:10px 12px;font-size:15px;border:1px solid #EAD9B8;border-radius:10px;background:#fff;color:#3A2A1A"></div><p class="muted" id="see-no-results" hidden style="margin:4px 0">Sin resultados para esa búsqueda.</p>';
   try{ h+=resumenHtml(d); }catch(e){ h+='<div class="card"><p style="color:#8E1616">Error mostrando resumen: '+esc(e.message)+'</p></div>'; toast('Error: '+e.message); }
   det.innerHTML=h;
   det.classList.remove("hidden");
+  const sInput=$("see-search");
+  if(sInput){ sInput.addEventListener("input",()=>{
+    const q=sInput.value.trim().toLowerCase();
+    let any=false;
+    det.querySelectorAll(".resumen-prod").forEach(el=>{
+      const name=(el.dataset.name||"").toLowerCase();
+      const show=!q||name.includes(q);
+      el.style.display=show?"":"none";
+      if(show) any=true;
+    });
+    det.querySelectorAll(".sec").forEach(sec=>{
+      let n=sec.nextElementSibling; let has=false;
+      while(n && !n.classList.contains("sec")){ if(n.classList.contains("resumen-prod") && n.style.display!=="none") has=true; n=n.nextElementSibling; }
+      sec.style.display=has?"":"none";
+    });
+    const nr=$("see-no-results"); if(nr) nr.hidden=any;
+  }); }
   $("branches").classList.add("hidden");
   history.pushState({detail:id},"");
   const popHandler=()=>{ if(history.state && history.state.detail===id){ det.classList.remove("hidden"); $("branches").classList.add("hidden"); } else { det.classList.add("hidden"); $("branches").classList.remove("hidden"); window.scrollTo(0,0); } };
