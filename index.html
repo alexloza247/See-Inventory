@@ -100,6 +100,33 @@ h3.sec{margin:16px 0 6px;color:#8E1616}
     #printSheet table.psigns .lb{padding-top:1.7pt}
   }
 
+
+@media (max-width:768px){
+  header{padding:12px 90px 12px 12px !important; min-height:56px}
+  header h1{font-size:18px !important}
+  .header-user{font-size:12px; right:8px}
+  .mainnav{flex-wrap:wrap}
+  .mainnav button{flex:1 1 30%; font-size:13px; padding:8px}
+  main{padding:12px !important}
+  .card{padding:12px !important}
+  .inv-card{padding:10px !important}
+  #branches > div{display:block !important}
+  #branches > div > div{width:100% !important; min-width:0 !important; margin-bottom:12px}
+  .cal-day{padding:6px 1px !important; font-size:12px}
+  #pdf-modal > div{width:96% !important; max-height:92vh}
+  .btn{padding:10px 12px; font-size:14px}
+  input,select,textarea{font-size:16px}
+}
+
+@media (min-width:1024px){
+  main{padding:24px 32px !important}
+  .mainnav button{padding:16px !important; font-size:16px !important}
+  .card{padding:20px !important; font-size:15px}
+  .inv-card{padding:16px !important; font-size:15px}
+  .cal-day{padding:14px 4px !important; font-size:15px !important}
+  #branches > div > div{flex:1 1 45% !important}
+  header h1{font-size:26px !important}
+}
 </style>
 </head>
 <body>
@@ -133,9 +160,21 @@ h3.sec{margin:16px 0 6px;color:#8E1616}
       <button data-nav="calendario">Calendario</button>
       <button data-nav="sucursales">Sucursales</button>
     </nav>
-    <p class="muted no-print" style="margin:0 0 10px">Últimos 6 meses · por sucursal</p>
     <div id="branches"></div>
     <div id="detail" class="hidden"></div>
+  <div id="pdf-modal" class="hidden" style="position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:100;display:flex;align-items:center;justify-content:center">
+    <div class="card" style="width:92%;max-width:900px;max-height:90vh;overflow:auto">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <b>Vista previa PDF</b>
+        <div style="display:flex;gap:6px">
+          <button id="pdf-zoom-out" class="btn ghost">−</button>
+          <button id="pdf-zoom-in" class="btn ghost">+</button>
+          <button id="pdf-close" class="btn ghost">✕</button>
+        </div>
+      </div>
+      <div id="pdf-view" style="transform-origin:top left"></div>
+    </div>
+  </div>
   </div>
 </main>
 <div id="printSheet" style="display:none"></div>
@@ -365,6 +404,7 @@ document.querySelectorAll(".mainnav button").forEach(b=>b.addEventListener("clic
   if(view==="resumen"){ renderBranches(); }
   else if(view==="calendario"){
     const now=new Date();
+    const minDate=new Date(now.getFullYear(), now.getMonth()-5, 1);
     let calYear=now.getFullYear(), calMonth=now.getMonth();
     const byDate={};
     inventories.forEach(inv=>{const f=(inv.data&&inv.data.header&&inv.data.header.fecha)||inv.fecha; if(!byDate[f])byDate[f]=[]; byDate[f].push(inv);});
@@ -382,7 +422,7 @@ document.querySelectorAll(".mainnav button").forEach(b=>b.addEventListener("clic
       const startDay=first.getDay();
       const daysInMonth=new Date(calYear,calMonth+1,0).getDate();
       const monthName=first.toLocaleDateString("es-MX",{month:"long",year:"numeric"}).replace(/^\w/,c=>c.toUpperCase());
-      let h='<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><button id="cal-prev" class="btn ghost">←</button><b>'+esc(monthName)+'</b><button id="cal-next" class="btn ghost">→</button></div>';
+      let h='<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><button id="cal-prev" class="btn ghost" style="width:auto;padding:6px 12px;flex:0 0 auto">←</button><b>'+esc(monthName)+'</b><button id="cal-next" class="btn ghost" style="width:auto;padding:6px 12px;flex:0 0 auto">→</button></div>';
       h+='<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:12px">';
       ["Do","Lu","Ma","Mi","Ju","Vi","Sá"].forEach(d=>h+='<div><b>'+d+'</b></div>');
       for(let i=0;i<startDay;i++) h+='<div></div>';
@@ -393,8 +433,10 @@ document.querySelectorAll(".mainnav button").forEach(b=>b.addEventListener("clic
         h+='<button class="cal-day" data-date="'+ds+'" style="padding:8px 2px;border:none;border-radius:8px;background:'+(has?col:'#F0E2C8')+';color:'+(has?'#fff':'#3A2A1A')+';cursor:pointer;font-weight:700">'+d+'</button>';
       }
       h+='</div><div style="margin-top:8px;font-size:12px;display:flex;gap:12px;flex-wrap:wrap"><span><span style="display:inline-block;width:10px;height:10px;background:#2E7D32;border-radius:3px"></span> Todas</span><span><span style="display:inline-block;width:10px;height:10px;background:#F9A825;border-radius:3px"></span> Falta alguna</span><span><span style="display:inline-block;width:10px;height:10px;background:#C62828;border-radius:3px"></span> Mitad o más sin inventario</span></div></div>';
-      $("branches").innerHTML='<div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start"><div style="flex:1;min-width:280px">'+h+'</div><div id="cal-list" style="flex:1;min-width:280px"><div class="card"><p class="muted">Selecciona un día del calendario</p></div></div></div>';
-      $("cal-prev").addEventListener("click",()=>{calMonth--; if(calMonth<0){calMonth=11;calYear--;} renderCal();});
+      $("branches").innerHTML='<div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start;width:100%"><div style="flex:1;min-width:280px">'+h+'</div><div id="cal-list" style="flex:1;min-width:280px"><div class="card"><p class="muted">Selecciona un día del calendario</p></div></div></div>';
+      const atMin = (calYear===minDate.getFullYear() && calMonth===minDate.getMonth());
+      const prevBtn=$("cal-prev"); if(prevBtn) prevBtn.disabled=atMin; if(prevBtn) prevBtn.style.opacity=atMin?0.4:1;
+      $("cal-prev").addEventListener("click",()=>{ if(atMin) return; calMonth--; if(calMonth<0){calMonth=11;calYear--;} renderCal();});
       $("cal-next").addEventListener("click",()=>{calMonth++; if(calMonth>11){calMonth=0;calYear++;} renderCal();});
       $("branches").querySelectorAll(".cal-day").forEach(btn=>btn.addEventListener("click",()=>{
         const ds=btn.dataset.date;
@@ -411,6 +453,9 @@ document.querySelectorAll(".mainnav button").forEach(b=>b.addEventListener("clic
       }));
     }
     renderCal();
+    const todayStr=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0")+"-"+String(now.getDate()).padStart(2,"0");
+    const todayBtn=$("branches").querySelector('.cal-day[data-date="'+todayStr+'"]');
+    if(todayBtn) todayBtn.click();
   } else if(view==="sucursales"){
     let h='<div class="card"><h3 style="margin-top:0">Sucursales</h3>';
     branches.forEach(br=>{
