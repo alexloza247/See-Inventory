@@ -387,8 +387,8 @@ async function showDetail(id){
   const inv=inventories.find(x=>x.id===id);
   if(!inv)return;
   try{
-    const {data:cfgRow}=await sb.from("branch_configs").select("config").eq("branch",inv.branch).maybeSingle();
-    if(cfgRow && cfgRow.config){ CFG=cfgRow.config; compatCfg(); }
+    if(inv.data && inv.data._cfg){ CFG=inv.data._cfg; compatCfg(); }
+    else { const {data:cfgRow}=await sb.from("branch_configs").select("config").eq("branch",inv.branch).maybeSingle(); if(cfgRow && cfgRow.config){ CFG=cfgRow.config; compatCfg(); } }
   }catch(e){}
   const d=inv.data||{};
   const hdr=d.header||{};
@@ -899,10 +899,12 @@ function resumenHtml(rec){
           h+=line(f.code+" · "+f.name,fmt(num(flavorCellValue(rec,p.id,f.code))));
         });
       }
-      h+=line("Cuarto frío",fmt(_t?_t.cf:partTotal(rec,p.id,1)));
-      h+=line("Cocina",fmt(_t?_t.cocina:partTotal(rec,p.id,2)));
-      const exKey=EXPLOSION_PRODUCTS[p.id];
-      if(exKey) h+=line("Explosión",fmt(num(explosionOf(rec)[exKey])));
+      if(sec!=="CAJAS"&&sec!=="TORTILLAS"){
+        h+=line("Cuarto frío",fmt(_t?_t.cf:partTotal(rec,p.id,1)));
+        h+=line("Cocina",fmt(_t?_t.cocina:partTotal(rec,p.id,2)));
+        const exKey=EXPLOSION_PRODUCTS[p.id];
+        if(exKey) h+=line("Explosión",fmt(num(explosionOf(rec)[exKey])));
+      }
       h+=line("Devolución/Merma",dmOf(p.id));
       h+=line("Inventario",fmt(inv),true);
       h+=line("Kardex",kardOf(p.id),true);
