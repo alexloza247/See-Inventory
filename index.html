@@ -510,8 +510,8 @@ document.querySelectorAll(".mainnav button").forEach(b=>b.addEventListener("clic
       else estado="Perfecto";
       if(missingDays>0 && estado==="Perfecto") estado="Pendiente de revisión";
       const detalles=[];
-      if(faltantes>0) detalles.push(estado==="Requiere revisión" && faltantes>=5 ? "hay varios faltantes" : "hay faltantes");
-      if(missingDays>0) detalles.push(missingDays+" día"+(missingDays>1?"s":"")+" sin inventario");
+      if(faltantes>0) detalles.push(estado==="Requiere revisión" && faltantes>=5 ? "hay varios faltantes" : (estado==="Bien" ? "hay algunos faltantes" : "hay faltantes"));
+      if(missingDays>0) detalles.push((missingDays>1?"días":"día")+" sin inventario");
       // No mostrar Todo en orden
       const inventarioEstado=invs.length?"Completado":"Pendiente";
       const kardexEstado=invs.some(inv=>{const k=(inv.data&&inv.data.kardex)||{}; return Object.values(k).some(v=>v!==null&&v!==""&&v!==undefined&&v!==0);})?"Completado":"Pendiente";
@@ -534,7 +534,7 @@ document.querySelectorAll(".mainnav button").forEach(b=>b.addEventListener("clic
       h+='</div></div>';
       h+='<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 10px;flex-wrap:wrap"><h3 style="margin:0">Sucursales</h3><div style="display:flex;gap:8px;justify-content:flex-end"><button id="mark-all-rev" style="padding:10px 16px;border:none;border-radius:10px;background:#2E7D32;color:#fff;font-weight:700;cursor:pointer">Marcar todos como revisados</button><button id="mark-all-unrev" style="padding:10px 16px;border:none;border-radius:10px;background:#C62828;color:#fff;font-weight:700;cursor:pointer">Marcar todos como no revisados</button></div></div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,320px));gap:12px">';
       stats.forEach(s=>{
-        const color=s.estado==="Perfecto"?"#2E7D32":(s.estado==="Bien"?"#7CB342":(s.estado==="Pendiente de revisión"?"#F9A825":"#C62828"));
+        const color=(s.missingDays>0 && s.faltantes===0)?"#9E9E9E":(s.estado==="Perfecto"?"#2E7D32":(s.estado==="Bien"?"#7CB342":(s.estado==="Pendiente de revisión"?"#F9A825":"#C62828")));
         const revKey='see-revisado-'+s.br+'-'+period; const isRev=localStorage.getItem(revKey)==='1';
         h+='<div class="inv-card" data-br="'+esc(s.br)+'" data-revkey="'+esc(revKey)+'" style="border-left:6px solid '+color+'"><div style="display:flex;justify-content:space-between;align-items:flex-start"><b>'+esc(s.br)+'</b><label style="cursor:pointer"><input type="checkbox" class="rev-check" data-key="'+esc(revKey)+'" '+(isRev?'checked':'')+' style="width:24px;height:24px;accent-color:#8E1616;cursor:pointer"></label></div><div class="inv-meta">Gerente: '+esc(s.mgr)+'</div><div class="inv-meta">Estado: <b style="color:'+color+'">'+s.estado+(s.detalles&&s.detalles.length&&s.estado!=="Perfecto"?(", "+s.detalles.join(", ")):"")+'</b></div><div class="inv-meta" style="margin-top:10px">Inventario: <b>'+s.inventarioEstado+'</b></div><div class="inv-meta">Kardex: <b>'+s.kardexEstado+'</b></div><div class="inv-meta">'+(s.estado==="Perfecto"?s.detalles.map(esc).join(" · "):"")+'</div><div style="display:flex;justify-content:flex-end;margin-top:12px"><div class="rev-note" style="font-weight:700;font-size:20px;padding:6px 12px;border-radius:8px;color:'+(isRev?'#2E7D32':'#C62828')+'">'+(isRev?'Revisado':'No revisado')+'</div></div></div>';
       });
