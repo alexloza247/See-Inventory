@@ -1290,13 +1290,15 @@ async function syncReviewsLoad(){
 }
 async function syncReviewSet(branch,fecha,revisado){
   try{
-    const {data:{user}}=await sb.auth.getUser(); if(!user) return;
+    const {data:{user}}=await sb.auth.getUser(); if(!user){ console.warn("syncReviewSet: sin usuario"); return; }
     if(revisado){
-      await sb.from("supervisor_reviews").upsert({branch,fecha,revisado:true,supervisor_id:user.id,updated_at:new Date().toISOString()},{onConflict:"branch,fecha,supervisor_id"});
+      const {error}=await sb.from("supervisor_reviews").upsert({branch,fecha,revisado:true,supervisor_id:user.id,updated_at:new Date().toISOString()},{onConflict:"branch,fecha,supervisor_id"});
+      if(error){ console.error("syncReviewSet error",error); toast("Error guardando revisión: "+error.message); }
     }else{
-      await sb.from("supervisor_reviews").delete().eq("branch",branch).eq("fecha",fecha).eq("supervisor_id",user.id);
+      const {error}=await sb.from("supervisor_reviews").delete().eq("branch",branch).eq("fecha",fecha).eq("supervisor_id",user.id);
+      if(error){ console.error("syncReviewSet delete error",error); toast("Error borrando revisión: "+error.message); }
     }
-  }catch(e){}
+  }catch(e){ console.error("syncReviewSet catch",e); toast("Error guardando revisión: "+e.message); }
 }
 
 
