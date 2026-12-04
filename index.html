@@ -396,7 +396,7 @@ async function showDetail(id){
   let h='';
   h+='<h2 style="margin:12px 0 6px">Resumen</h2>';
   h+='<div class="card"><p class="muted" style="margin:0"><b>'+esc(hdr.sucursal||inv.branch||"Sin sucursal")+'</b></p><p class="muted" style="margin:4px 0 0">'+esc(fechaLarga(hdr.fecha||inv.fecha||""))+(hdr.hora?(' · '+esc(hora12(hdr.hora))):"")+(hdr.turno?(' · '+esc(hdr.turno)):"")+'</p>'+((hdr.hechoPor||inv.user_name)?('<p class="muted" style="margin:4px 0 0">Realizado por '+esc(hdr.hechoPor||inv.user_name)+'</p>'):"")+'</div>';
-  h+='<button class="btn primary no-print" id="btn-print" style="width:100%;margin:8px 0">🖨️ Imprimir / Compartir PDF</button>';
+  h+='<button class="btn primary no-print" id="btn-print" style="width:100%;margin:8px 0;text-align:center;display:block">🖨️ Imprimir / Compartir PDF</button>';
   h+='<div style="margin:10px 0 4px"><input type="search" id="see-search" placeholder="🔍 Buscar producto..." autocomplete="off" style="width:100%;padding:10px 12px;font-size:15px;border:1px solid #EAD9B8;border-radius:10px;background:#fff;color:#3A2A1A"></div><p class="muted" id="see-no-results" hidden style="margin:4px 0">Sin resultados para esa búsqueda.</p>';
   try{ h+=resumenHtml(d); }catch(e){ h+='<div class="card"><p style="color:#8E1616">Error mostrando resumen: '+esc(e.message)+'</p></div>'; toast('Error: '+e.message); }
   det.innerHTML=h;
@@ -1239,34 +1239,6 @@ const DEFAULT_CFG={
 
 function defaultCfg(){ const c=JSON.parse(JSON.stringify(DEFAULT_CFG)); c.recipes=JSON.parse(JSON.stringify(DEFAULT_RECIPES)); return c; }
 
-let CFG=defaultCfg();
-const S={get cfg(){return CFG;}, set cfg(v){CFG=v;}};
-
-function compatCfg(){
-  PRODUCTS.forEach(p=>{
-    if(p.sec==="TORTILLAS"&&p.id!=="tortilla-canelo"&&CFG[p.id]&&CFG[p.id].inPackage&&CFG[p.id].qtyPerPackageEsp==null) CFG[p.id].qtyPerPackageEsp=TORTILLA_PER_BOX_ESP[p.id];
-  });
-  if(CFG["tortilla-canelo"]) delete CFG["tortilla-canelo"].qtyPerPackageEsp;
-  PRODUCTS.forEach(p=>{
-    const c=CFG[p.id];
-    if(c&&c.group==="nocontable"&&!Array.isArray(c.bagTypes)){
-      c.bagTypes=num(c.envSize)>0?[{name:"",size:num(c.envSize)}]:[];
-    }
-  });
-  if(CFG["tortilla-chica"]&&num(CFG["tortilla-chica"].qtyPerPackage)===3) CFG["tortilla-chica"].qtyPerPackage=2;
-  ["salsa-habanera-sobre","salsa-tradicional-sobre"].forEach(id=>{
-    const c=CFG[id];
-    if(c&&c.group==="contable"&&!c.weighBag){
-      c.inPackage=true; c.qtyPerPackage=500; c.weighBag=true; c.weightPerPiece=0.009;
-    }
-    if(c&&c.weighBag){
-      if(!c.inPackage) c.inPackage=true;
-      if(num(c.weightPerPiece)<=0) c.weightPerPiece=0.009;
-    }
-  });
-  if(!CFG.recipes||typeof CFG.recipes!=="object") CFG.recipes=JSON.parse(JSON.stringify(DEFAULT_RECIPES));
-}
-
 const FLAVORS=[
  {code:"C",name:"Sin quesear"},
  {code:"Q",name:"Queso"},
@@ -1303,7 +1275,36 @@ const DEFAULT_RECIPES={
  "familiar-pepperoni":{pasta:0.115,pepperoni:0.057,queso:0.2},
  "chica-queso":{pasta:0.045,queso:0.07},
  "chica-pepperoni":{pasta:0.045,pepperoni:0.0228,queso:0.07}
-};function num(v){const n=parseFloat(v);return isNaN(n)?0:n;}
+};
+let CFG=defaultCfg();
+const S={get cfg(){return CFG;}, set cfg(v){CFG=v;}};
+
+function compatCfg(){
+  PRODUCTS.forEach(p=>{
+    if(p.sec==="TORTILLAS"&&p.id!=="tortilla-canelo"&&CFG[p.id]&&CFG[p.id].inPackage&&CFG[p.id].qtyPerPackageEsp==null) CFG[p.id].qtyPerPackageEsp=TORTILLA_PER_BOX_ESP[p.id];
+  });
+  if(CFG["tortilla-canelo"]) delete CFG["tortilla-canelo"].qtyPerPackageEsp;
+  PRODUCTS.forEach(p=>{
+    const c=CFG[p.id];
+    if(c&&c.group==="nocontable"&&!Array.isArray(c.bagTypes)){
+      c.bagTypes=num(c.envSize)>0?[{name:"",size:num(c.envSize)}]:[];
+    }
+  });
+  if(CFG["tortilla-chica"]&&num(CFG["tortilla-chica"].qtyPerPackage)===3) CFG["tortilla-chica"].qtyPerPackage=2;
+  ["salsa-habanera-sobre","salsa-tradicional-sobre"].forEach(id=>{
+    const c=CFG[id];
+    if(c&&c.group==="contable"&&!c.weighBag){
+      c.inPackage=true; c.qtyPerPackage=500; c.weighBag=true; c.weightPerPiece=0.009;
+    }
+    if(c&&c.weighBag){
+      if(!c.inPackage) c.inPackage=true;
+      if(num(c.weightPerPiece)<=0) c.weightPerPiece=0.009;
+    }
+  });
+  if(!CFG.recipes||typeof CFG.recipes!=="object") CFG.recipes=JSON.parse(JSON.stringify(DEFAULT_RECIPES));
+}
+
+function num(v){const n=parseFloat(v);return isNaN(n)?0:n;}
 
 function fmt(n){if(!isFinite(n))n=0;const r=Math.round(n*1000)/1000;return String(r);}
 
