@@ -34,11 +34,11 @@ input{width:100%;padding:12px;border:1px solid #EAD9B8;border-radius:10px;font-s
 .line.hl{background:#FFF3E0;border:1px solid #E8C88A;border-radius:8px;padding:6px 8px;margin:4px 0;font-weight:700}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;background:#3A2A1A;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;z-index:99}
 .hidden{display:none!important}
-.mainnav{display:grid;grid-template-columns:140px 140px 140px;gap:8px;margin-bottom:12px;justify-content:center;max-width:640px;margin-left:auto;margin-right:auto}
-.mainnav button{width:140px;padding:10px 0;font-size:14px;text-align:center;box-sizing:border-box;justify-self:center;border:none;border-radius:10px;background:#F0E2C8;color:#8E1616;font-weight:700;cursor:pointer}
-.mainnav button.active{background:#8E1616;color:#fff}
+.mainnav{display:flex;gap:6px;margin-bottom:16px;justify-content:center;background:#F5E6CC;padding:6px;border-radius:16px;max-width:520px;margin-left:auto;margin-right:auto;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.mainnav button{flex:1;padding:12px 0;font-size:14px;text-align:center;box-sizing:border-box;border:none;border-radius:12px;background:transparent;color:#8E1616;font-weight:700;cursor:pointer;transition:all .2s}
+.mainnav button.active{background:#8E1616;color:#fff;box-shadow:0 2px 6px rgba(142,22,22,.35)}
 .tabs{display:flex;gap:8px;overflow-x:auto;padding:4px 0 8px}
-.tabs button{flex:0 0 auto;padding:10px 14px;border:none;border-radius:20px;background:#F0E2C8;color:#8E1616;font-weight:700;cursor:pointer}
+.tabs button{flex:0 0 auto;padding:10px 16px;border:none;border-radius:10px;background:transparent;color:#8E1616;font-weight:700;cursor:pointer;transition:all .2s}
 .tabs button.active{background:#8E1616;color:#fff}
 @media print{ #printSheet{display:block!important} #printSheet *{visibility:visible} body>*{display:none} #printSheet{display:block!important} 
   @page{size:letter portrait;margin:8mm}
@@ -442,23 +442,24 @@ document.querySelectorAll(".mainnav button").forEach(b=>b.addEventListener("clic
       invs.forEach(inv=>{
         const data=inv.data||{};
         const kardex=data.kardex||{};
-        // Count DIF per product using partTotal/invTotal if available, else fallback to stored dif
-        Object.keys(kardex).forEach(pid=>{
+        const allPids=new Set([...Object.keys(kardex), ...Object.keys(data.parts||{})]);
+        allPids.forEach(pid=>{
           try{
             const dif=typeof difOf==="function"?difOf(data,pid):null;
-            if(dif!==null&&dif!==undefined&&!isNaN(dif)){ if(dif<0) faltantes++; else if(dif>0) sobrantes++; }
+            if(dif!==null&&dif!==undefined&&!isNaN(dif)){ if(dif < -0.1) faltantes++; else if(dif>0) sobrantes++; }
           }catch(e){}
         });
       });
       let estado="Al corriente";
       if(missingDays>=3||faltantes>=5) estado="Revisión inmediata";
-      else if(missingDays>0||faltantes>0||sobrantes>0) estado="Pendiente";
+      else if(missingDays>0||faltantes>0) estado="Pendiente";
       const detalles=[];
       if(missingDays>0) detalles.push(missingDays+" día"+(missingDays>1?"s":"")+" sin inventario");
       if(faltantes>0) detalles.push("Hay "+faltantes+" faltante"+(faltantes>1?"s":""));
-      if(sobrantes>0) detalles.push("Hay "+sobrantes+" sobrante"+(sobrantes>1?"s":""));
       if(!detalles.length) detalles.push("Todo en orden");
-      return {missingDays,faltantes,sobrantes,estado,detalles,total:invs.length};
+      const inventarioEstado=invs.length?"Completado":"Pendiente";
+      const kardexEstado=invs.some(inv=>{const k=(inv.data&&inv.data.kardex)||{}; return Object.values(k).some(v=>v!==null&&v!==""&&v!==undefined&&v!==0);})?"Completado":"Pendiente";
+      return {missingDays,faltantes,sobrantes,estado,detalles,total:invs.length,inventarioEstado,kardexEstado};
     }
     async function renderResumen(){
       const stats=[];
@@ -471,14 +472,14 @@ document.querySelectorAll(".mainnav button").forEach(b=>b.addEventListener("clic
       }
       const needReview=stats.filter(s=>s.estado!=="Al corriente").length;
       let h='<div class="card"><h2 style="margin:0 0 12px">¡Hola, '+esc(displayName)+'!</h2>';
-      h+='<div style="display:flex;gap:8px;margin-bottom:12px;overflow-x:auto;padding-bottom:4px">';
+      h+='<p style="margin:0 0 12px;font-weight:700;color:'+(needReview?'#8E1616':'#2E7D32')+'">'+(needReview?('Hay '+needReview+' sucursal'+(needReview>1?'es':'')+' que debes revisar'):'Todo en orden')+'</p>';
+      h+='<div style="display:flex;gap:8px;margin-bottom:16px;overflow-x:auto;padding-bottom:4px">';
       recentDays().forEach(ds=>{ h+='<button class="per-btn '+(period===ds?"active":"")+'" data-per="'+ds+'" style="white-space:nowrap">'+esc(dayLabel(ds))+'</button>'; });
       h+='</div>';
-      h+='<p style="margin:0 0 16px;font-weight:700;color:'+(needReview?'#8E1616':'#2E7D32')+'">'+(needReview?('Hay '+needReview+' sucursal'+(needReview>1?'es':'')+' que debes revisar'):'Todo en orden')+'</p>';
       h+='<h3 style="margin:0 0 10px">Sucursales</h3><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,320px));gap:12px">';
       stats.forEach(s=>{
         const color=s.estado==="Al corriente"?"#2E7D32":(s.estado==="Pendiente"?"#F9A825":"#C62828");
-        h+='<div class="inv-card" data-br="'+esc(s.br)+'" style="border-left:6px solid '+color+'"><b>'+esc(s.br)+'</b><div class="inv-meta">Gerente: '+esc(s.mgr)+'</div><div class="inv-meta">Estado: <b style="color:'+color+'">'+s.estado+'</b></div><div class="inv-meta">'+s.detalles.map(esc).join(" · ")+'</div></div>';
+        h+='<div class="inv-card" data-br="'+esc(s.br)+'" style="border-left:6px solid '+color+'"><b>'+esc(s.br)+'</b><div class="inv-meta">Gerente: '+esc(s.mgr)+'</div><div class="inv-meta">Estado: <b style="color:'+color+'">'+s.estado+'</b></div><div class="inv-meta">Inventario: '+s.inventarioEstado+'</div><div class="inv-meta">Kardex: '+s.kardexEstado+'</div><div class="inv-meta">'+s.detalles.map(esc).join(" · ")+'</div></div>';
       });
       h+='</div></div>';
       $("branches").innerHTML=h;
