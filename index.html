@@ -388,7 +388,7 @@ async function showDetail(id){
   if(!inv)return;
   try{
     const {data:cfgRow}=await sb.from("branch_configs").select("config").eq("branch",inv.branch).maybeSingle();
-    if(cfgRow && cfgRow.config) CFG=cfgRow.config;
+    if(cfgRow && cfgRow.config){ CFG=cfgRow.config; compatCfg(); }
   }catch(e){}
   const d=inv.data||{};
   const hdr=d.header||{};
@@ -424,15 +424,48 @@ async function showDetail(id){
     }catch(e){ genBtn.textContent="Error al generar PDF"; genBtn.disabled=false; toast("Error: "+e.message); }
   }); }
   $("btn-print").addEventListener("click",async()=>{
+    const btn=$("btn-print"); const oldText=btn.textContent;
+    if(inv.pdf_url){
+      try{
+        btn.textContent="Abriendo PDF..."; btn.disabled=true;
+        const r=await fetch(inv.pdf_url); const blob=await r.blob();
+        const hdr=(inv.data&&inv.data.header)||{};
+        const fechaRaw=((hdr.fecha)||inv.fecha||"").replace(/[^0-9-]/g,"");
+        const fp=fechaRaw.split("-"); const fechaFmt=fp.length===3?fp[2]+"-"+fp[1]+"-"+fp[0]:(fechaRaw||"inventario");
+        const suc=(hdr.sucursal||inv.branch||"Inventario").replace(/[^A-Za-z0-9\u00C0-\u017F -]/g,"").trim()||"Inventario";
+        const fname=suc+"_"+fechaFmt+".pdf";
+        const file=new File([blob],fname,{type:"application/pdf"});
+        if(navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file],title:fname}); }
+        else{ const url=URL.createObjectURL(blob); const a=document.createElement("a"); a.href=url; a.download=fname; document.body.appendChild(a); a.click(); document.body.removeChild(a); setTimeout(()=>URL.revokeObjectURL(url),2000); toast("PDF descargado"); }
+      }catch(e){ if(e.name!=="AbortError") toast("Error: "+e.message); }
+      btn.textContent=oldText; btn.disabled=false; return;
+    }
+    btn.textContent="Generando PDF..."; btn.disabled=true;
     try{
       const {data:cfgRow}=await sb.from("branch_configs").select("config").eq("branch",inv.branch).maybeSingle();
-      if(cfgRow && cfgRow.config) CFG=cfgRow.config;
-      const el=document.getElementById("printSheet");
-      el.innerHTML=printSheetHtml(inv.data||{});
-      el.style.display="block";
-      window.print();
-      setTimeout(()=>{el.style.display="none";el.innerHTML="";},1000);
-    }catch(e){toast("Error generando PDF: "+e.message);}
+      if(cfgRow && cfgRow.config){ CFG=cfgRow.config; compatCfg(); }
+      const wrap=document.createElement("div");
+      wrap.innerHTML=printSheetHtml(inv.data||{});
+      wrap.style.cssText="position:fixed;left:0;top:0;width:794px;background:#fff;color:#000;z-index:9999;overflow:visible";
+      document.body.appendChild(wrap);
+      await new Promise(r=>setTimeout(r,150));
+      const hdr=(inv.data&&inv.data.header)||{};
+      const fechaRaw=((hdr.fecha)||inv.fecha||"").replace(/[^0-9-]/g,"");
+      const fp=fechaRaw.split("-"); const fechaFmt=fp.length===3?fp[2]+"-"+fp[1]+"-"+fp[0]:(fechaRaw||"inventario");
+      const suc=(hdr.sucursal||inv.branch||"Inventario").replace(/[^A-Za-z0-9\u00C0-\u017F -]/g,"").trim()||"Inventario";
+      const fname=suc+"_"+fechaFmt+".pdf";
+      const blob=await html2pdf().set({margin:8,filename:fname,image:{type:"jpeg",quality:0.98},html2canvas:{scale:2,useCORS:true,windowWidth:794,scrollY:0},jsPDF:{unit:"mm",format:"letter",orientation:"portrait"}}).from(wrap).outputPdf("blob");
+      document.body.removeChild(wrap);
+      const file=new File([blob],fname,{type:"application/pdf"});
+      if(navigator.canShare && navigator.canShare({files:[file]})){
+        await navigator.share({files:[file],title:fname});
+      }else{
+        const url=URL.createObjectURL(blob);
+        const a=document.createElement("a"); a.href=url; a.download=fname; document.body.appendChild(a); a.click(); document.body.removeChild(a); setTimeout(()=>URL.revokeObjectURL(url),2000);
+        toast("PDF descargado");
+      }
+    }catch(e){ if(e.name!=="AbortError") toast("Error generando PDF: "+e.message); }
+    btn.textContent=oldText; btn.disabled=false;
   });
 window.scrollTo(0,0);
 }
@@ -506,7 +539,7 @@ document.querySelectorAll(".mainnav button").forEach(b=>b.addEventListener("clic
       for(const br of branches){
         try{
           const {data:cfg}=await sb.from("branch_configs").select("config").eq("branch",br).maybeSingle();
-          if(cfg&&cfg.config) CFG=cfg.config;
+          if(cfg&&cfg.config){ CFG=cfg.config; compatCfg(); }
         }catch(e){}
         stats.push({br, mgr:(window._managers&&window._managers[br])||"—", ...branchStats(br,period)});
       }
@@ -628,6 +661,32 @@ boot();
 
 let CFG={};
 const S={get cfg(){return CFG;}, set cfg(v){CFG=v;}};
+
+function compatCfg(){
+  PRODUCTS.forEach(p=>{
+    if(p.sec==="TORTILLAS"&&p.id!=="tortilla-canelo"&&CFG[p.id]&&CFG[p.id].inPackage&&CFG[p.id].qtyPerPackageEsp==null) CFG[p.id].qtyPerPackageEsp=TORTILLA_PER_BOX_ESP[p.id];
+  });
+  if(CFG["tortilla-canelo"]) delete CFG["tortilla-canelo"].qtyPerPackageEsp;
+  PRODUCTS.forEach(p=>{
+    const c=CFG[p.id];
+    if(c&&c.group==="nocontable"&&!Array.isArray(c.bagTypes)){
+      c.bagTypes=num(c.envSize)>0?[{name:"",size:num(c.envSize)}]:[];
+    }
+  });
+  if(CFG["tortilla-chica"]&&num(CFG["tortilla-chica"].qtyPerPackage)===3) CFG["tortilla-chica"].qtyPerPackage=2;
+  ["salsa-habanera-sobre","salsa-tradicional-sobre"].forEach(id=>{
+    const c=CFG[id];
+    if(c&&c.group==="contable"&&!c.weighBag){
+      c.inPackage=true; c.qtyPerPackage=500; c.weighBag=true; c.weightPerPiece=0.009;
+    }
+    if(c&&c.weighBag){
+      if(!c.inPackage) c.inPackage=true;
+      if(num(c.weightPerPiece)<=0) c.weightPerPiece=0.009;
+    }
+  });
+  if(!CFG.recipes||typeof CFG.recipes!=="object") CFG.recipes=JSON.parse(JSON.stringify(DEFAULT_RECIPES));
+}
+
 const FLAVORS=[
  {code:"C",name:"Sin quesear"},
  {code:"Q",name:"Queso"},
