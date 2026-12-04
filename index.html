@@ -451,7 +451,7 @@ document.querySelectorAll(".mainnav button").forEach(b=>b.addEventListener("clic
             if(dif!==null&&dif!==undefined&&!isNaN(dif)){
               const prod=PRODUCTS[pid]||{};
               const isNoContable = prod && (prod.contable===false || prod.type==='no-contable' || (CFG && CFG.noContables && CFG.noContables.includes(pid)));
-              const margin = isNoContable ? -0.3 : -0.1;
+              const margin = isNoContable ? -1.0 : 0;
               if(dif < margin) faltantes++; else if(dif>0) sobrantes++;
             }
           }catch(e){}
