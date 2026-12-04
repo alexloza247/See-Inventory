@@ -493,11 +493,19 @@ document.querySelectorAll(".mainnav button").forEach(b=>b.addEventListener("clic
       h+='<h3 style="margin:0 0 10px">Sucursales</h3><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,320px));gap:12px">';
       stats.forEach(s=>{
         const color=s.estado==="Perfecto"?"#2E7D32":(s.estado==="Bien"?"#7CB342":(s.estado==="Pendiente de revisión"?"#F9A825":"#C62828"));
-        h+='<div class="inv-card" data-br="'+esc(s.br)+'" style="border-left:6px solid '+color+'"><b>'+esc(s.br)+'</b><div class="inv-meta">Gerente: '+esc(s.mgr)+'</div><div class="inv-meta">Estado: <b style="color:'+color+'">'+s.estado+(s.detalles&&s.detalles.length&&s.estado!=="Perfecto"?(", "+s.detalles.join(", ")):"")+'</b></div><div class="inv-meta" style="margin-top:10px">Inventario: <b>'+s.inventarioEstado+'</b></div><div class="inv-meta">Kardex: <b>'+s.kardexEstado+'</b></div><div class="inv-meta">'+(s.estado==="Perfecto"?s.detalles.map(esc).join(" · "):"")+'</div></div>';
+        const revKey='see-revisado-'+s.br+'-'+period; const isRev=localStorage.getItem(revKey)==='1';
+        h+='<div class="inv-card" data-br="'+esc(s.br)+'" data-revkey="'+esc(revKey)+'" style="border-left:6px solid '+color+'"><label style="position:absolute;top:10px;right:10px;cursor:pointer"><input type="checkbox" class="rev-check" data-key="'+esc(revKey)+'" '+(isRev?'checked':'')+' style="width:20px;height:20px"></label><b>'+esc(s.br)+'</b><div class="inv-meta">Gerente: '+esc(s.mgr)+'</div><div class="inv-meta">Estado: <b style="color:'+color+'">'+s.estado+(s.detalles&&s.detalles.length&&s.estado!=="Perfecto"?(", "+s.detalles.join(", ")):"")+'</b></div><div class="inv-meta" style="margin-top:10px">Inventario: <b>'+s.inventarioEstado+'</b></div><div class="inv-meta">Kardex: <b>'+s.kardexEstado+'</b></div><div class="inv-meta">'+(s.estado==="Perfecto"?s.detalles.map(esc).join(" · "):"")+'</div><div class="rev-note" style="margin-top:8px;font-weight:700;color:'+(isRev?'#2E7D32':'#C62828')+'">'+(isRev?'Revisado':'No revisado')+'</div></div>';
       });
       h+='</div></div>';
       $("branches").innerHTML=h;
       $("branches").querySelectorAll(".per-btn").forEach(b=>b.addEventListener("click",()=>{period=b.dataset.per; renderResumen();}));
+      $("branches").querySelectorAll(".rev-check").forEach(c=>c.addEventListener("change",()=>{
+        const want=c.checked; const key=c.dataset.key;
+        $("rev-modal-msg").textContent=want?"¿Marcar como revisado?":"¿Marcar como sin revisar?";
+        $("rev-modal").classList.remove("hidden");
+        $("rev-confirm").onclick=()=>{ if(want) localStorage.setItem(key,"1"); else localStorage.removeItem(key); const card=c.closest("[data-br]"); const note=card&&card.querySelector(".rev-note"); if(note){ note.textContent=want?"Revisado":"No revisado"; note.style.color=want?"#2E7D32":"#C62828"; } $("rev-modal").classList.add("hidden"); };
+        $("rev-cancel").onclick=()=>{ c.checked=!want; $("rev-modal").classList.add("hidden"); };
+      }));
       $("branches").querySelectorAll("[data-br]").forEach(el=>el.addEventListener("click",()=>{activeBranch=el.dataset.br; renderBranches();}));
     }
     renderResumen();
@@ -964,5 +972,6 @@ function renderPrintSheet(rec){
 }
 
 </script>
+<div id="rev-modal" class="hidden" style="position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:9999"><div style="background:#fff;padding:24px;border-radius:16px;max-width:320px;width:90%"><h3 style="margin:0 0 12px;color:#8E1616">Confirmar</h3><p id="rev-modal-msg" style="margin:0 0 16px"></p><div style="display:flex;gap:8px;justify-content:flex-end"><button id="rev-cancel" style="padding:10px 16px;border:none;border-radius:10px;background:#F0E2C8;color:#8E1616;font-weight:700;cursor:pointer">Cancelar</button><button id="rev-confirm" style="padding:10px 16px;border:none;border-radius:10px;background:#8E1616;color:#fff;font-weight:700;cursor:pointer">Confirmar</button></div></div></div>
 </body>
 </html>
