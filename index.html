@@ -410,8 +410,9 @@ async function showDetail(id){
   if(genBtn){ genBtn.addEventListener("click",async()=>{
     genBtn.textContent="Generando PDF..."; genBtn.disabled=true;
     try{
-      const wrap=document.createElement("div"); wrap.innerHTML=printSheetHtml(inv.data||{}); wrap.style.cssText="position:fixed;left:-9999px;top:0;width:794px;background:#fff"; document.body.appendChild(wrap);
-      const pdfBlob=await html2pdf().set({margin:8,filename:"tmp.pdf",image:{type:"jpeg",quality:0.98},html2canvas:{scale:2,useCORS:true},jsPDF:{unit:"mm",format:"letter",orientation:"portrait"}}).from(wrap).outputPdf("blob");
+      const wrap=document.createElement("div"); wrap.innerHTML=printSheetHtml(inv.data||{}); wrap.style.cssText="position:fixed;left:0;top:0;width:794px;background:#fff;color:#000;z-index:9999;overflow:visible"; document.body.appendChild(wrap);
+      await new Promise(r=>setTimeout(r,150));
+      const pdfBlob=await html2pdf().set({margin:8,filename:"tmp.pdf",image:{type:"jpeg",quality:0.98},html2canvas:{scale:2,useCORS:true,windowWidth:794,scrollY:0},jsPDF:{unit:"mm",format:"letter",orientation:"portrait"}}).from(wrap).outputPdf("blob");
       document.body.removeChild(wrap);
       const pdfPath=(inv.branch||"sin-sucursal")+"/"+((inv.data&&inv.data.header&&inv.data.header.fecha)||inv.fecha||"sin-fecha")+"_"+inv.id+".pdf";
       const {error:upErr}=await sb.storage.from("inventory-pdfs").upload(pdfPath,pdfBlob,{contentType:"application/pdf",upsert:true});
@@ -514,8 +515,8 @@ document.querySelectorAll(".mainnav button").forEach(b=>b.addEventListener("clic
       h+='<p style="margin:0 0 12px;font-weight:700;color:'+(needReview?'#8E1616':'#2E7D32')+'">'+(needReview?('Hay '+needReview+' sucursal'+(needReview>1?'es':'')+' que debes revisar'):'Todo en orden')+'</p>';
       h+='<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap"><div style="display:flex;gap:6px;width:fit-content;max-width:100%;overflow-x:auto;padding:6px;background:#F5E6CC;border-radius:16px;box-shadow:0 2px 8px rgba(0,0,0,.08)">';
       recentDays().forEach(ds=>{ h+='<button class="per-btn '+(period===ds?"active":"")+'" data-per="'+ds+'" style="white-space:nowrap">'+esc(dayLabel(ds))+'</button>'; });
-      h+='</div><div style="display:flex;gap:8px;justify-content:flex-end"><button id="mark-all-rev" style="padding:10px 16px;border:none;border-radius:10px;background:#2E7D32;color:#fff;font-weight:700;cursor:pointer">Marcar todos como revisados</button><button id="mark-all-unrev" style="padding:10px 16px;border:none;border-radius:10px;background:#C62828;color:#fff;font-weight:700;cursor:pointer">Marcar todos como no revisados</button></div></div>';
-      h+='<h3 style="margin:0 0 10px">Sucursales</h3><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,320px));gap:12px">';
+      h+='</div></div>';
+      h+='<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 10px;flex-wrap:wrap"><h3 style="margin:0">Sucursales</h3><div style="display:flex;gap:8px;justify-content:flex-end"><button id="mark-all-rev" style="padding:10px 16px;border:none;border-radius:10px;background:#2E7D32;color:#fff;font-weight:700;cursor:pointer">Marcar todos como revisados</button><button id="mark-all-unrev" style="padding:10px 16px;border:none;border-radius:10px;background:#C62828;color:#fff;font-weight:700;cursor:pointer">Marcar todos como no revisados</button></div></div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,320px));gap:12px">';
       stats.forEach(s=>{
         const color=s.estado==="Perfecto"?"#2E7D32":(s.estado==="Bien"?"#7CB342":(s.estado==="Pendiente de revisión"?"#F9A825":"#C62828"));
         const revKey='see-revisado-'+s.br+'-'+period; const isRev=localStorage.getItem(revKey)==='1';
