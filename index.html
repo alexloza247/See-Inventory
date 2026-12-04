@@ -100,6 +100,13 @@ async function boot(){
   // perfil
   const {data:prof}=await sb.from("profiles").select("*").eq("id",user.id).maybeSingle();
   currentProfile=prof;
+  if(!prof || prof.role!=="supervisor"){
+    $("login-err").textContent="Esta cuenta no es de supervisor.";
+    await sb.auth.signOut();
+    $("login-view").classList.remove("hidden");
+    $("app-view").classList.add("hidden");
+    return;
+  }
   $("sup-name").textContent = prof ? (prof.name||prof.email||"Supervisor") : (user.email||"Supervisor");
   // sucursales asignadas
   const {data:assign,error:ae}=await sb.from("supervisor_sucursales").select("branch").eq("supervisor_id",user.id);
