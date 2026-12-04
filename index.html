@@ -476,6 +476,7 @@ function cajasChicaTotal(rec){
   return [1,2].reduce((a,part)=>a+boxesOfTypePart(rec,"tortilla-chica",part)+boxesOfTypePart(rec,"tortilla-canelo",part),0)+vaciasTotal(rec,"caja-chica");
 }
 
+function vaciasPart(rec,pid,part){ if(!rec) return 0; const d=(rec.parts[String(part)]&&rec.parts[String(part)][pid])||{}; return num(d.vacias); }
 function vaciasTotal(rec,pid){
   return vaciasPart(rec,pid,1)+vaciasPart(rec,pid,2);
 }
