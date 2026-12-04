@@ -412,7 +412,8 @@ async function showDetail(id){
   $("branches").classList.add("hidden");
   $("btn-back").addEventListener("click",()=>{history.back();});
   history.pushState({detail:id},"");
-  window.addEventListener("popstate",()=>{det.classList.add("hidden");$("branches").classList.remove("hidden");window.scrollTo(0,0);},{once:true});
+  const popHandler=()=>{ if(history.state && history.state.detail===id){ det.classList.remove("hidden"); $("branches").classList.add("hidden"); } else { det.classList.add("hidden"); $("branches").classList.remove("hidden"); window.scrollTo(0,0); } };
+  window.addEventListener("popstate",popHandler);
   $("btn-print").addEventListener("click",async()=>{
     try{
       const {data:cfgRow}=await sb.from("branch_configs").select("config").eq("branch",inv.branch).maybeSingle();
@@ -555,7 +556,7 @@ document.querySelectorAll(".mainnav button").forEach(b=>b.addEventListener("clic
       const startDay=first.getDay();
       const daysInMonth=new Date(calYear,calMonth+1,0).getDate();
       const monthName=first.toLocaleDateString("es-MX",{month:"long",year:"numeric"}).replace(/^\w/,c=>c.toUpperCase());
-      let h='<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><button id="cal-prev" class="btn ghost" style="width:auto;padding:6px 12px;flex:0 0 auto">←</button><b>'+esc(monthName)+'</b><button id="cal-next" class="btn ghost" style="width:auto;padding:6px 12px;flex:0 0 auto">→</button></div>';
+      let h='<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><button id="cal-prev" class="btn ghost" style="width:auto;padding:6px 12px;flex:0 0 auto">←</button><b>'+esc(monthName)+'</b><button id="cal-next" class="btn ghost" style="width:auto;padding:6px 12px;flex:0 0 auto">→</button></div>';
       h+='<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:12px">';
       ["Do","Lu","Ma","Mi","Ju","Vi","Sá"].forEach(d=>h+='<div><b>'+d+'</b></div>');
       for(let i=0;i<startDay;i++) h+='<div></div>';
@@ -598,14 +599,16 @@ document.querySelectorAll(".mainnav button").forEach(b=>b.addEventListener("clic
     branches.forEach(br=>{
       const count=inventories.filter(i=>i.branch===br).length;
       const mgr=(window._managers&&window._managers[br])||'—';
-      h+='<div class="inv-card" data-br="'+esc(br)+'"><b>'+esc(br)+'</b><div class="inv-meta">Gerente: '+esc(mgr)+'</div></div>';
+      h+='<div class="inv-card" data-br="'+esc(br)+'" style="background:linear-gradient(135deg,#FFF8F0,#F5E6CC);border-left:6px solid #8E1616;padding:18px 20px;border-radius:14px;box-shadow:0 4px 12px rgba(142,22,22,.12);cursor:pointer;transition:transform .2s ease,box-shadow .2s ease"><b style="font-size:18px;color:#8E1616">'+esc(br)+'</b><div class="inv-meta" style="font-size:14px;margin-top:6px;color:#5D4037">Gerente: '+esc(mgr)+'</div><div style="margin-top:8px;font-size:12px;color:#8E1616;font-weight:600">Ver inventarios →</div></div>';
     });
     h+='</div></div>';
     $("branches").innerHTML=h;
     $("branches").querySelectorAll("[data-br]").forEach(el=>el.addEventListener("click",()=>{
       activeBranch=el.dataset.br;
+      history.pushState({branch:activeBranch},"");
       renderBranches();
     }));
+    window.addEventListener("popstate",(e)=>{ if(e.state && e.state.branch){ activeBranch=e.state.branch; renderBranches(); } });
   }
 }));
 $("btn-login").addEventListener("click",doLogin);
