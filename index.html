@@ -7,7 +7,7 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#FBF3E4;color:#3A2A1A}
-header{background:#8E1616;color:#fff;padding:16px;position:relative;display:flex;align-items:center;min-height:64px}
+header{background:#8E1616;color:#fff;padding:16px 120px 16px 16px;position:relative;display:flex;align-items:center;min-height:64px;box-sizing:border-box}
 .header-user{position:absolute;top:50%;transform:translateY(-50%);right:12px;text-align:right;font-size:13px;display:flex;align-items:center;gap:6px}
 .header-user button{background:rgba(255,255,255,.2);color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:14px;padding:4px 10px;font-size:12px;cursor:pointer;margin-top:4px}
 header h1{margin:0;font-size:22px}
@@ -235,7 +235,7 @@ function fmtPart(obj){
 function fechaLarga(iso){if(!iso)return "Sin fecha";const d=new Date(iso+"T12:00:00");if(isNaN(d))return iso;return d.toLocaleDateString("es-MX",{weekday:"long",day:"numeric",month:"long",year:"numeric"}).replace(/^\w/,c=>c.toUpperCase());}
 function hora12(hhmm){if(!hhmm)return "";const m=String(hhmm).match(/^(\d{1,2}):(\d{2})/);if(!m)return hhmm;let h=parseInt(m[1],10);const min=m[2];const ap=h>=12?"pm":"am";h=h%12||12;return h+":"+min+" "+ap;}
 
-let currentUser=null, currentProfile=null, branches=[], inventories=[];
+let currentUser=null, currentProfile=null, branches=[], inventories=[]; let _loaded=false;
 
 async function doLogin(){
   const u=$("user").value.trim(), p=$("pass").value;
@@ -286,6 +286,7 @@ async function loadInventories(){
   const {data,error}=await sb.from("inventories").select("*").in("branch",branches).gte("fecha",sinceStr).order("fecha",{ascending:false});
   if(error){box.innerHTML='<div class="card"><p class="muted" style="color:#8E1616">Error: '+esc(error.message)+'</p></div>';return;}
   inventories=data||[];
+  _loaded=true;
   renderBranches();
 }
 let activeBranch=null;
