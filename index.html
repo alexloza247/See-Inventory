@@ -83,6 +83,86 @@ function toast(m){const t=$("toast");t.textContent=m;t.classList.remove("hidden"
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function normUser(u){return String(u||"").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,".").replace(/^\.+|\.+$/g,"");}
 function emailFromUser(u){return normUser(u)+"@keepinventory.local";}
+
+const PRODUCTS=[
+ {id:"caja-familiar-qp",sec:"CAJAS",name:"Caja familiar QP",um:"Pieza"},
+ {id:"caja-chica",sec:"CAJAS",name:"Caja Chica",um:"Pieza"},
+ {id:"tortilla-familiar",sec:"TORTILLAS",name:"Tortilla Familiar",um:"Pieza"},
+ {id:"tortilla-chica",sec:"TORTILLAS",name:"Tortilla Chica",um:"Pieza"},
+ {id:"tortilla-canelo",sec:"TORTILLAS",name:"Tortilla Canelo",um:"Pieza"},
+ {id:"tortilla-sarten",sec:"TORTILLAS",name:"Tortilla Sartén",um:"Pieza"},
+ {id:"adobada-cocida",sec:"INGREDIENTES",name:"Adobada cocida",um:"KG"},
+ {id:"boneless",sec:"INGREDIENTES",name:"Boneless Porción",um:"Porción"},
+ {id:"cajeta",sec:"INGREDIENTES",name:"Cajeta",um:"KG"},
+ {id:"cebolla-morada",sec:"INGREDIENTES",name:"Cebolla morada",um:"KG"},
+ {id:"chorizo-cocido",sec:"INGREDIENTES",name:"Chorizo cocido",um:"KG"},
+ {id:"glaseado",sec:"INGREDIENTES",name:"Glaseado",um:"KG"},
+ {id:"goma-pasta",sec:"INGREDIENTES",name:"Goma para pasta",um:"KG"},
+ {id:"jalapeno",sec:"INGREDIENTES",name:"Jalapeño en salmuera",um:"KG"},
+ {id:"jamon",sec:"INGREDIENTES",name:"Jamón",um:"KG"},
+ {id:"mantequilla",sec:"INGREDIENTES",name:"Mantequilla preparada",um:"KG"},
+ {id:"pasta-pizza",sec:"INGREDIENTES",name:"Pasta p/ Pizza",um:"KG"},
+ {id:"pepperoni",sec:"INGREDIENTES",name:"Pepperoni",um:"KG"},
+ {id:"pina",sec:"INGREDIENTES",name:"Piña",um:"KG"},
+ {id:"queso",sec:"INGREDIENTES",name:"Queso",um:"KG"},
+ {id:"queso-crema",sec:"INGREDIENTES",name:"Queso Crema",um:"KG"},
+ {id:"salchicha-italiana",sec:"INGREDIENTES",name:"Salchicha italiana",um:"KG"},
+ {id:"salchicha-polaca",sec:"INGREDIENTES",name:"Salchicha polaca",um:"KG"},
+ {id:"tocino",sec:"INGREDIENTES",name:"Tocino cocido",um:"KG"},
+ {id:"salsa-habanera-sobre",sec:"SALSAS",name:"Salsa Habanera sobre",um:"Pieza"},
+ {id:"salsa-tradicional-sobre",sec:"SALSAS",name:"Salsa tradicional sobre",um:"Pieza"},
+ {id:"salsa-catsup-botella",sec:"SALSAS",name:"Salsa catsup botella",um:"Pieza"},
+ {id:"salsa-habanera-botella",sec:"SALSAS",name:"Salsa Habanera botella",um:"Pieza"},
+ {id:"salsa-tradicional-botella",sec:"SALSAS",name:"Salsa tradicional botella",um:"Pieza"},
+ {id:"aderezo-ranch",sec:"ADEREZOS",name:"Aderezo Ranch",um:"KG"},
+ {id:"aderezo-chipotle",sec:"ADEREZOS",name:"Aderezo chipotle",um:"KG"},
+ {id:"salsa-mango-habanero",sec:"ADEREZOS",name:"Salsa mango habanero",um:"KG"},
+ {id:"salsa-buffalo",sec:"ADEREZOS",name:"Salsa Buffalo",um:"KG"},
+ {id:"salsa-bbq",sec:"ADEREZOS",name:"Salsa BB,Q",um:"KG"},
+ {id:"pepsi-400",sec:"REFRESCOS",name:"Pepsi 400 ml",um:"Pieza"},
+ {id:"pepsi-600",sec:"REFRESCOS",name:"Pepsi 600 ml",um:"Pieza"},
+ {id:"sevenup-600",sec:"REFRESCOS",name:"7 Up 600 ml",um:"Pieza"},
+ {id:"manzana-600",sec:"REFRESCOS",name:"Manzana Sol 600 ml",um:"Pieza"},
+ {id:"lipton-600",sec:"REFRESCOS",name:"Lipton Te 600 ml",um:"Pieza"},
+ {id:"epura-jugo-330",sec:"REFRESCOS",name:"Epura Jugo 330 ml",um:"Pieza"},
+ {id:"epura-agua-1l",sec:"REFRESCOS",name:"Epura Agua 1 litro",um:"Pieza"},
+ {id:"pepsi-2l",sec:"REFRESCOS",name:"Pepsi 2 lts",um:"Pieza"},
+ {id:"sevenup-2l",sec:"REFRESCOS",name:"7 Up 2 lts",um:"Pieza"},
+ {id:"manzana-2l",sec:"REFRESCOS",name:"Manzana Sol 2 lts",um:"Pieza"},
+ {id:"domo-negro",sec:"DESECHABLES",name:"Domo negro c/ tapa",um:"PZA"},
+ {id:"tenedor",sec:"DESECHABLES",name:"Tenedor desechable",um:"PZA"},
+ {id:"contenedor-2oz",sec:"DESECHABLES",name:"Contenedor 2 oz sufle",um:"PZA"},
+ {id:"tapa-contenedor-2oz",sec:"DESECHABLES",name:"Tapa contenedor 2 oz",um:"PZA"},
+ {id:"vaso-animado",sec:"DESECHABLES",name:"Vaso animado ICEE",um:"PZA"},
+ {id:"vaso-regular",sec:"DESECHABLES",name:"Vaso regular ICEE",um:"PZA"},
+ {id:"popote",sec:"DESECHABLES",name:"Popote",um:"PZA"},
+ {id:"tapa-domo",sec:"DESECHABLES",name:"Tapa domo Pet",um:"PZA"}
+];
+const PROD_MAP={}; PRODUCTS.forEach(p=>PROD_MAP[p.id]=p);
+function fmtPart(obj){
+  if(!obj||typeof obj!=="object")return "";
+  const parts=[];
+  const labels={cajas:"Cajas",sueltas:"Sueltas",bascula:"Báscula (kg)",pesoBolsa:"Peso paquete suelto (kg)",envases:"Envases",bolsas:"Paquetes",vacias:"Vacías",dev:"Devolución/Merma",flavors:"Especialidades"};
+  Object.keys(obj).forEach(k=>{
+    const v=obj[k];
+    if(v===""||v===null||v===undefined) return;
+    if(k==="flavors"&&typeof v==="object"){
+      const fl=Object.keys(v).map(code=>code+": "+(v[code].cajas||0)+" cajas, "+(v[code].sueltas||0)+" sueltas").join(" · ");
+      if(fl) parts.push("Especialidades: "+fl);
+      return;
+    }
+    if(Array.isArray(v)){
+      const arr=v.filter(x=>x!==""&&x!==null&&x!==undefined);
+      if(arr.length) parts.push((labels[k]||k)+": "+arr.join(", "));
+      return;
+    }
+    if(typeof v==="object") return;
+    if(String(v)==="0" && k!=="cajas" && k!=="sueltas") {}
+    parts.push((labels[k]||k)+": "+v);
+  });
+  return parts.join(" · ");
+}
+
 function fechaLarga(iso){if(!iso)return "Sin fecha";const d=new Date(iso+"T12:00:00");if(isNaN(d))return iso;return d.toLocaleDateString("es-MX",{weekday:"long",day:"numeric",month:"long",year:"numeric"}).replace(/^\w/,c=>c.toUpperCase());}
 function hora12(hhmm){if(!hhmm)return "";const m=String(hhmm).match(/^(\d{1,2}):(\d{2})/);if(!m)return hhmm;let h=parseInt(m[1],10);const min=m[2];const ap=h>=12?"pm":"am";h=h%12||12;return h+":"+min+" "+ap;}
 
@@ -179,13 +259,17 @@ function showDetail(id){
   ["1","2"].forEach(part=>{ const pp=parts[part]||{}; Object.keys(pp).forEach(k=>pids.add(k)); });
   if(!pids.size) h+='<p class="muted">Sin datos capturados.</p>';
   [...pids].sort().forEach(pid=>{
+    const prod=PROD_MAP[pid];
+    const name=prod?prod.name:pid;
+    const um=prod?(" "+prod.um):"";
     const k=kardex[pid];
     const cf=(parts["1"]&&parts["1"][pid])||{};
     const coc=(parts["2"]&&parts["2"][pid])||{};
-    h+='<div class="detail-prod"><b>'+esc(pid)+'</b>';
-    if(cf&&Object.keys(cf).length) h+='<div class="line"><span>Cuarto frío</span><span>'+esc(JSON.stringify(cf))+'</span></div>';
-    if(coc&&Object.keys(coc).length) h+='<div class="line"><span>Cocina</span><span>'+esc(JSON.stringify(coc))+'</span></div>';
-    if(k!==undefined&&k!==null&&k!=="") h+='<div class="line hl"><span>Kardex</span><span>'+esc(String(k))+'</span></div>';
+    const cfTxt=fmtPart(cf), cocTxt=fmtPart(coc);
+    h+='<div class="detail-prod"><b>'+esc(name)+'</b>'+(prod?'<span class="muted" style="font-size:12px"> · '+esc(prod.sec)+'</span>':'');
+    if(cfTxt) h+='<div class="line"><span>Cuarto frío</span><span>'+esc(cfTxt)+'</span></div>';
+    if(cocTxt) h+='<div class="line"><span>Cocina</span><span>'+esc(cocTxt)+'</span></div>';
+    if(k!==undefined&&k!==null&&k!=="") h+='<div class="line hl"><span>Kardex'+esc(um)+'</span><span>'+esc(String(k))+'</span></div>';
     h+='</div>';
   });
   h+='</div>';
