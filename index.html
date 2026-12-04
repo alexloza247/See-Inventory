@@ -395,6 +395,7 @@ async function showDetail(id){
   let h='';
   h+='<h2 style="margin:12px 0 6px">Resumen</h2>';
   h+='<div class="card"><p class="muted" style="margin:0"><b>'+esc(hdr.sucursal||inv.branch||"Sin sucursal")+'</b></p><p class="muted" style="margin:4px 0 0">'+esc(fechaLarga(hdr.fecha||inv.fecha||""))+(hdr.hora?(' · '+esc(hora12(hdr.hora))):"")+(hdr.turno?(' · '+esc(hdr.turno)):"")+'</p>'+((hdr.hechoPor||inv.user_name)?('<p class="muted" style="margin:4px 0 0">Realizado por '+esc(hdr.hechoPor||inv.user_name)+'</p>'):"")+'</div>';
+  if(inv.pdf_url){ h+='<a href="'+esc(inv.pdf_url)+'" target="_blank" class="btn primary no-print" style="width:100%;margin:8px 0;display:block;text-align:center;text-decoration:none;box-sizing:border-box">📄 Ver PDF</a>'; }
   h+='<button class="btn primary no-print" id="btn-print" style="width:100%;margin:8px 0">🖨️ Imprimir / Compartir PDF</button>';
   try{ h+=resumenHtml(d); }catch(e){ h+='<div class="card"><p style="color:#8E1616">Error mostrando resumen: '+esc(e.message)+'</p></div>'; toast('Error: '+e.message); }
   det.innerHTML=h;
