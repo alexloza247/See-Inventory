@@ -545,7 +545,7 @@ document.querySelectorAll(".mainnav button").forEach(b=>b.addEventListener("clic
       const markAll=(want)=>{
         $("rev-modal-msg").textContent=want?"¿Marcar todos como revisados?":"¿Marcar todos como no revisados?";
         $("rev-modal").classList.remove("hidden");
-        $("rev-confirm").onclick=()=>{ branches.forEach(br=>{ const k='see-revisado-'+br+'-'+period; if(want) localStorage.setItem(k,"1"); else localStorage.removeItem(k); }); renderResumen(); $("rev-modal").classList.add("hidden"); };
+        $("rev-confirm").onclick=()=>{ branches.forEach(br=>{ const k='see-revisado-'+br+'-'+period; if(want) localStorage.setItem(k,"1"); else localStorage.removeItem(k); syncReviewSet(br,period,want); }); renderResumen(); $("rev-modal").classList.add("hidden"); };
         $("rev-cancel").onclick=()=>{ $("rev-modal").classList.add("hidden"); };
       };
       const bRev=$("mark-all-rev"), bUnrev=$("mark-all-unrev");
@@ -555,7 +555,7 @@ document.querySelectorAll(".mainnav button").forEach(b=>b.addEventListener("clic
         const want=c.checked; const key=c.dataset.key;
         $("rev-modal-msg").textContent=want?"¿Marcar como revisado?":"¿Marcar como sin revisar?";
         $("rev-modal").classList.remove("hidden");
-        $("rev-confirm").onclick=()=>{ if(want) localStorage.setItem(key,"1"); else localStorage.removeItem(key); const card=c.closest("[data-br]"); const note=card&&card.querySelector(".rev-note"); if(note){ note.textContent=want?"Revisado":"No revisado"; note.style.color=want?"#2E7D32":"#C62828"; } $("rev-modal").classList.add("hidden"); };
+        $("rev-confirm").onclick=()=>{ if(want) localStorage.setItem(key,"1"); else localStorage.removeItem(key); const parts=key.replace("see-revisado-",""); const idx=parts.lastIndexOf("-"); const brName=parts.slice(0,idx); const fecha=parts.slice(idx+1); syncReviewSet(brName,fecha,want); const card=c.closest("[data-br]"); const note=card&&card.querySelector(".rev-note"); if(note){ note.textContent=want?"Revisado":"No revisado"; note.style.color=want?"#2E7D32":"#C62828"; } $("rev-modal").classList.add("hidden"); };
         $("rev-cancel").onclick=()=>{ c.checked=!want; $("rev-modal").classList.add("hidden"); };
       }); });
       $("branches").querySelectorAll("[data-br]").forEach(el=>el.addEventListener("click",e=>{ if(e.target.closest(".rev-check")||e.target.closest("label")) return; const br=el.dataset.br; const inv=inventories.find(i=>{const b=i.branch||(i.data&&i.data.header&&i.data.header.sucursal); const f=(i.data&&i.data.header&&i.data.header.fecha)||i.fecha; return b===br && f===period;}); if(inv){ showDetail(inv.id); } else { activeBranch=br; renderBranches(); } }));
