@@ -416,7 +416,63 @@ document.querySelectorAll(".mainnav button").forEach(b=>b.addEventListener("clic
   const view=b.dataset.nav;
   try{localStorage.setItem("see-tab",view);}catch(e){}
   $("detail").classList.add("hidden");
-  if(view==="resumen"){ renderBranches(); }
+  if(view==="resumen"){
+    const supName=(currentProfile&&(currentProfile.user_name||currentProfile.email))||"Supervisor";
+    const displayName=supName.includes("@")?supName.split("@")[0].replace(/\./g," ").toUpperCase():supName.toUpperCase();
+    let period="dia";
+    function daysInPeriod(p){
+      const today=new Date(); today.setHours(0,0,0,0);
+      if(p==="dia") return [today.toISOString().slice(0,10)];
+      if(p==="semana"){ const arr=[]; for(let i=6;i>=0;i--){const d=new Date(today); d.setDate(d.getDate()-i); arr.push(d.toISOString().slice(0,10));} return arr; }
+      const arr=[]; const start=new Date(today.getFullYear(),today.getMonth(),1); for(let d=new Date(start); d<=today; d.setDate(d.getDate()+1)){ arr.push(d.toISOString().slice(0,10)); } return arr;
+    }
+    function branchStats(br,p){
+      const days=daysInPeriod(p);
+      const invs=inventories.filter(i=>{const b=i.branch||(i.data&&i.data.header&&i.data.header.sucursal); const f=(i.data&&i.data.header&&i.data.header.fecha)||i.fecha; return b===br && days.includes(f);});
+      const datesWith=new Set(invs.map(i=>(i.data&&i.data.header&&i.data.header.fecha)||i.fecha));
+      const missingDays=days.filter(d=>!datesWith.has(d)).length;
+      let faltantes=0, sobrantes=0;
+      invs.forEach(inv=>{
+        const data=inv.data||{};
+        const kardex=data.kardex||{};
+        // Count DIF per product using partTotal/invTotal if available, else fallback to stored dif
+        Object.keys(kardex).forEach(pid=>{
+          try{
+            const invT=typeof invTotal==="function"?invTotal(data,pid):null;
+            const k=parseFloat(kardex[pid]||0);
+            const dif=invT!==null?(invT-k):null;
+            if(dif!==null){ if(dif<0) faltantes++; else if(dif>0) sobrantes++; }
+          }catch(e){}
+        });
+      });
+      let estado="Al corriente";
+      if(missingDays>=3||faltantes>=5) estado="Revisión inmediata";
+      else if(missingDays>0||faltantes>0||sobrantes>0) estado="Pendiente";
+      const detalles=[];
+      if(missingDays>0) detalles.push(missingDays+" día"+(missingDays>1?"s":"")+" sin inventario");
+      if(faltantes>0) detalles.push("Hay "+faltantes+" faltante"+(faltantes>1?"s":""));
+      if(sobrantes>0) detalles.push("Hay "+sobrantes+" sobrante"+(sobrantes>1?"s":""));
+      if(!detalles.length) detalles.push("Todo en orden");
+      return {missingDays,faltantes,sobrantes,estado,detalles,total:invs.length};
+    }
+    function renderResumen(){
+      const stats=branches.map(br=>({br, mgr:(window._managers&&window._managers[br])||"—", ...branchStats(br,period)}));
+      const needReview=stats.filter(s=>s.estado!=="Al corriente").length;
+      let h='<div class="card"><h2 style="margin:0 0 12px">¡Hola, '+esc(displayName)+'!</h2>';
+      h+='<div style="display:flex;gap:8px;margin-bottom:12px"><button class="per-btn '+(period==="dia"?"active":"")+'" data-per="dia">Día</button><button class="per-btn '+(period==="semana"?"active":"")+'" data-per="semana">Semana</button><button class="per-btn '+(period==="mes"?"active":"")+'" data-per="mes">Mes</button></div>';
+      h+='<p style="margin:0 0 16px;font-weight:700;color:'+(needReview?'#8E1616':'#2E7D32')+'">'+(needReview?('Hay '+needReview+' sucursal'+(needReview>1?'es':'')+' que debes revisar'):'Todo en orden')+'</p>';
+      h+='<h3 style="margin:0 0 10px">Sucursales</h3><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,320px));gap:12px">';
+      stats.forEach(s=>{
+        const color=s.estado==="Al corriente"?"#2E7D32":(s.estado==="Pendiente"?"#F9A825":"#C62828");
+        h+='<div class="inv-card" data-br="'+esc(s.br)+'" style="border-left:6px solid '+color+'"><b>'+esc(s.br)+'</b><div class="inv-meta">Gerente: '+esc(s.mgr)+'</div><div class="inv-meta">Estado: <b style="color:'+color+'">'+s.estado+'</b></div><div class="inv-meta">'+s.detalles.map(esc).join(" · ")+'</div></div>';
+      });
+      h+='</div></div>';
+      $("branches").innerHTML=h;
+      $("branches").querySelectorAll(".per-btn").forEach(b=>b.addEventListener("click",()=>{period=b.dataset.per; renderResumen();}));
+      $("branches").querySelectorAll("[data-br]").forEach(el=>el.addEventListener("click",()=>{activeBranch=el.dataset.br; renderBranches();}));
+    }
+    renderResumen();
+  }
   else if(view==="calendario"){
     const now=new Date();
     const minDate=new Date(now.getFullYear(), now.getMonth()-5, 1);
