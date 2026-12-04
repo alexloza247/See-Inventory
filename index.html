@@ -70,6 +70,19 @@ input{width:100%;padding:12px;border:1px solid #EAD9B8;border-radius:10px;font-s
 .psheet .ln{border-top:1px solid #000;width:80%}
 .psheet .lb{font-size:8px}
 @media print{ #printSheet{display:block!important} body>*:not(#printSheet){display:none!important} }
+
+.resumen-lines{margin-top:6px}
+.resumen-line{display:flex;justify-content:space-between;gap:8px;align-items:baseline;border-bottom:1px dashed #F0E2C8;padding:4px 0;font-size:14px}
+.resumen-line:last-child{border-bottom:none}
+.resumen-val{font-weight:700;color:#3A2A1A;white-space:nowrap}
+.resumen-val b{color:#8E1616}
+.resumen-line.hl{background:#FFF3E0;border:1px solid #F0D9B0;border-radius:8px;padding:6px 8px;margin:2px -4px;font-weight:700}
+.resumen-line.hl .resumen-val{font-size:16px}
+.resumen-line.hl .resumen-val b{color:#8E1616;font-size:16px}
+.prod{background:#fff;border-radius:10px;padding:12px;margin:8px 0;border:1px solid #F0E2C8}
+.prod-head{display:flex;justify-content:space-between;align-items:baseline}
+.um{color:#8E1616;font-weight:700;font-size:12px}
+h3.sec{margin:16px 0 6px;color:#8E1616}
 </style>
 </head>
 <body>
@@ -121,6 +134,7 @@ function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&l
 function normUser(u){return String(u||"").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,".").replace(/^\.+|\.+$/g,"");}
 function emailFromUser(u){return normUser(u)+"@keepinventory.local";}
 
+const SECTIONS=["CAJAS","TORTILLAS","INGREDIENTES","SALSAS","ADEREZOS","REFRESCOS","DESECHABLES"];
 const PRODUCTS=[
  {id:"caja-familiar-qp",sec:"CAJAS",name:"Caja familiar QP",um:"Pieza"},
  {id:"caja-chica",sec:"CAJAS",name:"Caja Chica",um:"Pieza"},
@@ -290,35 +304,11 @@ function showDetail(id){
   const d=inv.data||{};
   const hdr=d.header||{};
   const det=$("detail");
-  let h='<button class="btn secondary no-print" id="btn-back" style="margin-bottom:12px">← Volver a la lista</button>';
-  h+='<div class="card"><p style="margin:0"><b>'+esc(inv.branch||hdr.sucursal||"")+'</b></p><p class="muted" style="margin:4px 0 0">'+esc(fechaLarga(hdr.fecha||inv.fecha||""))+(hdr.hora?(' · '+esc(hora12(hdr.hora))):'')+(hdr.turno?(' · Turno '+esc(hdr.turno)):'')+'</p>'+(hdr.hechoPor?('<p class="muted" style="margin:4px 0 0">Realizado por '+esc(hdr.hechoPor)+'</p>'):'')+'</div>';
-  h+='<button class="btn primary no-print" id="btn-print" style="margin-bottom:12px">🖨️ Imprimir / Compartir PDF</button>';
-  // Resumen simple desde data
-  const kardex=d.kardex||{};
-  const parts=d.parts||{};
-  // Mostrar secciones con valores guardados
-  h+='<div class="card"><p class="muted"><b>Resumen del inventario</b></p>';
-  const sections=["CAJAS","TORTILLAS","INGREDIENTES","SALSAS","ADEREZOS","REFRESCOS","DESECHABLES"];
-  // Lista de productos: usar claves de kardex + parts
-  const pids=new Set();
-  Object.keys(kardex).forEach(k=>pids.add(k));
-  ["1","2"].forEach(part=>{ const pp=parts[part]||{}; Object.keys(pp).forEach(k=>pids.add(k)); });
-  if(!pids.size) h+='<p class="muted">Sin datos capturados.</p>';
-  [...pids].sort().forEach(pid=>{
-    const prod=PROD_MAP[pid];
-    const name=prod?prod.name:pid;
-    const um=prod?(" "+prod.um):"";
-    const k=kardex[pid];
-    const cf=(parts["1"]&&parts["1"][pid])||{};
-    const coc=(parts["2"]&&parts["2"][pid])||{};
-    const cfTxt=fmtPart(cf), cocTxt=fmtPart(coc);
-    h+='<div class="detail-prod"><b>'+esc(name)+'</b>'+(prod?'<span class="muted" style="font-size:12px"> · '+esc(prod.sec)+'</span>':'');
-    if(cfTxt) h+='<div class="line"><span>Cuarto frío</span><span>'+esc(cfTxt)+'</span></div>';
-    if(cocTxt) h+='<div class="line"><span>Cocina</span><span>'+esc(cocTxt)+'</span></div>';
-    if(k!==undefined&&k!==null&&k!=="") h+='<div class="line hl"><span>Kardex'+esc(um)+'</span><span>'+esc(String(k))+'</span></div>';
-    h+='</div>';
-  });
-  h+='</div>';
+  let h='<button class="btn ghost no-print" id="btn-back">← Volver</button>';
+  h+='<h2 style="margin:12px 0 6px">Resumen</h2>';
+  h+='<div class="card"><p class="muted" style="margin:0"><b>'+esc(hdr.sucursal||inv.branch||"Sin sucursal")+'</b></p><p class="muted" style="margin:4px 0 0">'+esc(fechaLarga(hdr.fecha||inv.fecha||""))+(hdr.hora?(' · '+esc(hora12(hdr.hora))):"")+(hdr.turno?(' · '+esc(hdr.turno)):"")+'</p>'+((hdr.hechoPor||inv.user_name)?('<p class="muted" style="margin:4px 0 0">Realizado por '+esc(hdr.hechoPor||inv.user_name)+'</p>'):"")+'</div>';
+  h+='<button class="btn primary no-print" id="btn-print" style="width:100%;margin:8px 0">🖨️ Imprimir / Compartir PDF</button>';
+  h+=resumenHtml(d);
   det.innerHTML=h;
   det.classList.remove("hidden");
   $("branches").classList.add("hidden");
@@ -334,7 +324,7 @@ function showDetail(id){
       setTimeout(()=>{el.style.display="none";el.innerHTML="";},1000);
     }catch(e){toast("Error generando PDF: "+e.message);}
   });
-  window.scrollTo(0,0);
+window.scrollTo(0,0);
 }
 document.querySelectorAll(".mainnav button").forEach(b=>b.addEventListener("click",()=>{
   document.querySelectorAll(".mainnav button").forEach(x=>x.classList.remove("active"));
@@ -595,6 +585,45 @@ function partHasFlavors(rec,pid,part){
 function tortillaPerBox(pid,code){
   const cfg=S.cfg[pid]; if(!cfg) return 0;
   return code==="C"?num(cfg.qtyPerPackage):num(cfg.qtyPerPackageEsp);
+}
+
+function resumenHtml(rec){
+  const line=(label,val,hl,strong)=>{
+    return '<div class="resumen-line'+(hl?' hl':'')+'"><span>'+esc(label)+'</span><span class="resumen-val">'+((strong||hl)?'<b>'+esc(val)+'</b>':esc(val))+'</span></div>';
+  };
+  const dmOf=(pid)=>{ const v=rec.devmer&&rec.devmer[pid]!=null?rec.devmer[pid]:""; return v===""?"0":fmt(num(v)); };
+  const kardOf=(pid)=>{ const k=num(rec.kardex&&rec.kardex[pid]); return k===0?"0":fmt(k); };
+  let h="";
+  SECTIONS.forEach(sec=>{
+    h+='<h3 class="sec" data-resumen-sec="'+sec+'">'+sec+'</h3>';
+    PRODUCTS.filter(p=>p.sec===sec).forEach(p=>{
+      const inv=invTotal(rec,p.id);
+      h+='<div class="prod resumen-prod" data-row="'+p.id+'" data-name="'+esc(p.name)+'"><div class="prod-head"><span><b>'+esc(p.name)+'</b> <span class="um">'+esc(p.um)+'</span></span></div><div class="resumen-lines">';
+      if(sec==="CAJAS"){
+        const vac=vaciasTotal(rec,p.id);
+        const conTort=(p.id==="caja-familiar-qp"?cajasFamiliarTotal(rec):cajasChicaTotal(rec))-vac;
+        h+=line("Vacías",fmt(vac));
+        h+=line("Con tortillas",fmt(conTort));
+      }
+      if(sec==="TORTILLAS"){
+        FLAVORS.forEach(f=>{
+          h+=line(f.code+" · "+f.name,fmt(num(flavorCellValue(rec,p.id,f.code))));
+        });
+      }
+      if(sec!=="CAJAS"&&sec!=="TORTILLAS"){
+        h+=line("Cuarto frío",fmt(partTotal(rec,p.id,1)));
+        h+=line("Cocina",fmt(partTotal(rec,p.id,2)));
+        const exKey=EXPLOSION_PRODUCTS[p.id];
+        if(exKey) h+=line("Explosión",fmt(num(explosionOf(rec)[exKey])));
+      }
+      h+=line("Devolución/Merma",dmOf(p.id));
+      h+=line("Inventario",fmt(inv),true);
+      h+=line("Kardex",kardOf(p.id),true);
+      h+=line("DIF",fmt(difOf(rec,p.id)),true,true);
+      h+='</div></div>';
+    });
+  });
+  return h;
 }
 
 function printSheetHtml(rec){
