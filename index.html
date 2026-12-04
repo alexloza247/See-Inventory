@@ -48,28 +48,7 @@ input{width:100%;padding:12px;border:1px solid #EAD9B8;border-radius:10px;font-s
   .card,.detail-prod{box-shadow:none;border:1px solid #000}
 }
 
-.psheet{font-family:Arial,sans-serif;font-size:9px;color:#000}
-.psheet table{border-collapse:collapse;width:100%}
-.psheet td,.psheet th{border:1px solid #000;padding:2px 3px}
-.psheet .num{text-align:right}
-.psheet .pn{font-weight:bold}
-.psheet .band{background:#ddd}
-.psheet .phead td{border:none}
-.psheet .psigns td{border:none;padding-top:20mm}
-.psheet .ln{border-top:1px solid #000;width:80%}
-.psheet .lb{font-size:8px}
 
-.psheet{font-family:Arial,sans-serif;font-size:9px;color:#000}
-.psheet table{border-collapse:collapse;width:100%}
-.psheet td,.psheet th{border:1px solid #000;padding:2px 3px}
-.psheet .num{text-align:right}
-.psheet .pn{font-weight:bold}
-.psheet .band{background:#ddd}
-.psheet .phead td{border:none}
-.psheet .psigns td{border:none;padding-top:20mm}
-.psheet .ln{border-top:1px solid #000;width:80%}
-.psheet .lb{font-size:8px}
-@media print{ #printSheet{display:block!important} body>*:not(#printSheet){display:none!important} }
 
 .resumen-lines{margin-top:6px}
 .resumen-line{display:flex;justify-content:space-between;gap:8px;align-items:baseline;border-bottom:1px dashed #F0E2C8;padding:4px 0;font-size:14px}
@@ -83,6 +62,44 @@ input{width:100%;padding:12px;border:1px solid #EAD9B8;border-radius:10px;font-s
 .prod-head{display:flex;justify-content:space-between;align-items:baseline}
 .um{color:#8E1616;font-weight:700;font-size:12px}
 h3.sec{margin:16px 0 6px;color:#8E1616}
+  @media print{
+    @page{size:letter portrait;margin:5mm}
+    html,body{background:#fff!important;color:#000;font-size:10pt!important;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+    header,nav,main,#toast,#login-gate{display:none!important}
+    #topbar,#quicknav{display:none!important}
+    #printSheet{display:block!important;font-family:Arial,Helvetica,sans-serif;color:#000;font-size:9.8pt;line-height:1.2}
+    #printSheet .psheet{border:2px solid #000;padding:4.7pt 6.8pt}
+    #printSheet tr{page-break-inside:avoid}
+    #printSheet table.phead{width:100%;border-collapse:collapse;margin-bottom:2.3pt}
+    #printSheet table.phead td{border:1px solid #000;padding:3pt 6pt;font-size:9.8pt;line-height:1.2;vertical-align:middle}
+    #printSheet table.phead td b{font-size:9.4pt}
+    #printSheet table.phead td.plogo{text-align:center;width:24%;vertical-align:middle}
+    #printSheet .pupd{text-align:right;font-size:7.7pt}
+    #printSheet table.ptable{width:100%;border-collapse:collapse;margin:0 0 2.3pt;table-layout:fixed}
+    #printSheet table.ptable th,#printSheet table.ptable td{border:1px solid #000;padding:1.2pt 3.4pt;font-size:8.1pt;line-height:1.12}
+    #printSheet table.ptable th{text-align:center;font-weight:700}
+    /* Encabezado Dev/Mer (4ª casilla de encabezado en INGREDIENTES y en las
+       tablas pareadas): permitir que "Dev/Mer" se parta en dos líneas
+       ("Dev/" sobre "Mer") para que quepa en su casilla sin salirse. */
+    #printSheet table.ptable th:nth-child(4){overflow-wrap:anywhere;font-size:7.7pt}
+    /* Casilla de parciales en las tablas pareadas: una sola columna donde
+       se guardan los datos de cuarto frío (izquierda) y cocina (derecha). */
+    #printSheet table.ptable td.pp{padding:2pt 0.6pt;font-size:6.4pt}
+    #printSheet table.ptable td.pp .ppf{display:flex;justify-content:space-between}
+    #printSheet table.ptable td.pn{text-align:left}
+    #printSheet table.ptable td.um{text-align:center;font-size:7.7pt}
+    #printSheet table.ptable td.num{text-align:right;white-space:nowrap}
+    #printSheet table.ptable tr.band th{background:#d9d9d9;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+    #printSheet table.ppair{width:100%;border-collapse:collapse;margin:0 0 2.3pt;table-layout:fixed}
+    #printSheet table.ppair>tbody>tr>td{border:none;padding:0 1.7pt;vertical-align:top}
+    #printSheet table.ppair>tbody>tr>td:first-child{padding-left:0}
+    #printSheet table.ppair>tbody>tr>td:last-child{padding-right:0}
+    #printSheet table.psigns{width:100%;border-collapse:collapse;margin-top:20mm}
+    #printSheet table.psigns td{border:none;text-align:center;font-size:8.5pt;padding:0 10pt}
+    #printSheet table.psigns .ln{border-top:1px solid #000}
+    #printSheet table.psigns .lb{padding-top:1.7pt}
+  }
+
 </style>
 </head>
 <body>
