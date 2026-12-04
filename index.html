@@ -185,7 +185,7 @@ async function doLogin(){
   if(!u||!p){$("login-err").textContent="Escribe usuario y contraseña";return;}
   $("login-err").textContent="";
   const {error}=await sb.auth.signInWithPassword({email:emailFromUser(u),password:p});
-  if(error){$("login-err").textContent="No se pudo iniciar sesión: "+error.message;return;}
+  if(error){const m="Usuario o contraseña incorrectos. Intenta de nuevo.";$("login-err").textContent=m;$("login-err").style.color="#8E1616";$("login-err").style.fontWeight="700";toast(m);return;}
   await boot();
 }
 async function boot(){
