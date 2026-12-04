@@ -40,16 +40,6 @@ input{width:100%;padding:12px;border:1px solid #EAD9B8;border-radius:10px;font-s
 .tabs{display:flex;gap:8px;overflow-x:auto;padding:4px 0 8px}
 .tabs button{flex:0 0 auto;padding:10px 16px;border:none;border-radius:10px;background:transparent;color:#8E1616;font-weight:700;cursor:pointer;transition:all .2s}
 .tabs button.active{background:#8E1616;color:#fff}
-@media print{ #printSheet{display:block!important} #printSheet *{visibility:visible} body>*{display:none} #printSheet{display:block!important} 
-  @page{size:letter portrait;margin:8mm}
-  body{background:#fff;color:#000}
-  header,nav,.no-print{display:none!important}
-  main{padding:0}
-  .card,.detail-prod{box-shadow:none;border:1px solid #000}
-}
-
-
-
 .resumen-lines{margin-top:6px}
 .resumen-line{display:flex;justify-content:space-between;gap:8px;align-items:baseline;border-bottom:1px dashed #F0E2C8;padding:4px 0;font-size:14px}
 .resumen-line:last-child{border-bottom:none}
@@ -402,7 +392,7 @@ async function showDetail(id){
   const d=inv.data||{};
   const hdr=d.header||{};
   const det=$("detail");
-  let h='<button class="btn ghost no-print" id="btn-back">← Volver</button>';
+  let h='';
   h+='<h2 style="margin:12px 0 6px">Resumen</h2>';
   h+='<div class="card"><p class="muted" style="margin:0"><b>'+esc(hdr.sucursal||inv.branch||"Sin sucursal")+'</b></p><p class="muted" style="margin:4px 0 0">'+esc(fechaLarga(hdr.fecha||inv.fecha||""))+(hdr.hora?(' · '+esc(hora12(hdr.hora))):"")+(hdr.turno?(' · '+esc(hdr.turno)):"")+'</p>'+((hdr.hechoPor||inv.user_name)?('<p class="muted" style="margin:4px 0 0">Realizado por '+esc(hdr.hechoPor||inv.user_name)+'</p>'):"")+'</div>';
   h+='<button class="btn primary no-print" id="btn-print" style="width:100%;margin:8px 0">🖨️ Imprimir / Compartir PDF</button>';
@@ -410,7 +400,6 @@ async function showDetail(id){
   det.innerHTML=h;
   det.classList.remove("hidden");
   $("branches").classList.add("hidden");
-  $("btn-back").addEventListener("click",()=>{history.back();});
   history.pushState({detail:id},"");
   const popHandler=()=>{ if(history.state && history.state.detail===id){ det.classList.remove("hidden"); $("branches").classList.add("hidden"); } else { det.classList.add("hidden"); $("branches").classList.remove("hidden"); window.scrollTo(0,0); } };
   window.addEventListener("popstate",popHandler);
@@ -487,7 +476,7 @@ document.querySelectorAll(".mainnav button").forEach(b=>b.addEventListener("clic
       if(faltantes>=5) detalles.push("hay varios faltantes");
       else if(faltantes>0) detalles.push("hay faltantes");
       if(missingDays>0) detalles.push(missingDays+" día"+(missingDays>1?"s":"")+" sin inventario");
-      if(!detalles.length) detalles.push("Todo en orden");
+      // No mostrar Todo en orden
       const inventarioEstado=invs.length?"Completado":"Pendiente";
       const kardexEstado=invs.some(inv=>{const k=(inv.data&&inv.data.kardex)||{}; return Object.values(k).some(v=>v!==null&&v!==""&&v!==undefined&&v!==0);})?"Completado":"Pendiente";
       return {missingDays,faltantes,sobrantes,estado,detalles,total:invs.length,inventarioEstado,kardexEstado};
@@ -504,9 +493,9 @@ document.querySelectorAll(".mainnav button").forEach(b=>b.addEventListener("clic
       const needReview=stats.filter(s=>localStorage.getItem('see-revisado-'+s.br+'-'+period)!=='1').length;
       let h='<div class="card"><h2 style="margin:0 0 12px">¡Hola, '+esc(displayName)+'!</h2>';
       h+='<p style="margin:0 0 12px;font-weight:700;color:'+(needReview?'#8E1616':'#2E7D32')+'">'+(needReview?('Hay '+needReview+' sucursal'+(needReview>1?'es':'')+' que debes revisar'):'Todo en orden')+'</p>';
-      h+='<div style="display:flex;gap:6px;margin:0 auto 16px;width:fit-content;max-width:100%;overflow-x:auto;padding:6px;background:#F5E6CC;border-radius:16px;box-shadow:0 2px 8px rgba(0,0,0,.08)">';
+      h+='<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap"><div style="display:flex;gap:6px;width:fit-content;max-width:100%;overflow-x:auto;padding:6px;background:#F5E6CC;border-radius:16px;box-shadow:0 2px 8px rgba(0,0,0,.08)">';
       recentDays().forEach(ds=>{ h+='<button class="per-btn '+(period===ds?"active":"")+'" data-per="'+ds+'" style="white-space:nowrap">'+esc(dayLabel(ds))+'</button>'; });
-      h+='</div><div style="display:flex;gap:8px;justify-content:flex-end;margin-bottom:12px"><button id="mark-all-rev" style="padding:10px 16px;border:none;border-radius:10px;background:#2E7D32;color:#fff;font-weight:700;cursor:pointer">Marcar todos como revisados</button><button id="mark-all-unrev" style="padding:10px 16px;border:none;border-radius:10px;background:#C62828;color:#fff;font-weight:700;cursor:pointer">Marcar todos como no revisados</button></div>';
+      h+='</div><div style="display:flex;gap:8px;justify-content:flex-end"><button id="mark-all-rev" style="padding:10px 16px;border:none;border-radius:10px;background:#2E7D32;color:#fff;font-weight:700;cursor:pointer">Marcar todos como revisados</button><button id="mark-all-unrev" style="padding:10px 16px;border:none;border-radius:10px;background:#C62828;color:#fff;font-weight:700;cursor:pointer">Marcar todos como no revisados</button></div>';
       h+='<h3 style="margin:0 0 10px">Sucursales</h3><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,320px));gap:12px">';
       stats.forEach(s=>{
         const color=s.estado==="Perfecto"?"#2E7D32":(s.estado==="Bien"?"#7CB342":(s.estado==="Pendiente de revisión"?"#F9A825":"#C62828"));
@@ -734,14 +723,11 @@ function vaciasTotal(rec,pid){
 
 function partTotal(rec,pid,part){
   if(!rec) return 0;
-  const cfg=S.cfg[pid]; if(!cfg) return 0;
   const d=(rec.parts[String(part)]&&rec.parts[String(part)][pid])||{};
-  const p=PRODUCTS.find(x=>x.id===pid);
-  // Las cajas se calculan solas de las tortillas (no se cuentan a mano):
-  // los valores manuales viejos de cajas se ignoran para estos totales.
-  // Las cajas vacías sí se piden en el conteo (por parte) y también suman.
   if(pid==="caja-familiar-qp") return boxesOfTypePart(rec,"tortilla-familiar",part)+boxesOfTypePart(rec,"tortilla-sarten",part)+num(d.vacias);
   if(pid==="caja-chica") return boxesOfTypePart(rec,"tortilla-chica",part)+boxesOfTypePart(rec,"tortilla-canelo",part)+num(d.vacias);
+  const cfg=S.cfg[pid]; if(!cfg) return 0;
+  const p=PRODUCTS.find(x=>x.id===pid);
   // Tortillas: si el registro trae conteo por especialidades (historial
   // anterior, incluido el canelo) se suman las especialidades; si no, se
   // usa el conteo general por cajas (borradores v1 y el canelo simple).
