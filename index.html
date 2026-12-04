@@ -341,7 +341,8 @@ async function loadInventories(){
     }
   });
   _loaded=true;
-  renderBranches();
+  const activeNav=document.querySelector('.mainnav button.active');
+  if(activeNav) activeNav.click(); else renderBranches();
 }
 let activeBranch=null;
 function renderBranches(){
