@@ -81,7 +81,7 @@ input{width:100%;padding:12px;border:1px solid #EAD9B8;border-radius:10px;font-s
   <div class="header-user hidden" id="header-user">
     <span id="sup-name" style="text-transform:uppercase;font-weight:700"></span>
     <span style="opacity:.7"> | </span>
-    <button id="btn-logout" style="background:none;border:none;color:#fff;cursor:pointer;font-size:13px">🚪 Cerrar sesión</button>
+    <button id="btn-logout" style="background:none;border:none;color:#fff;cursor:pointer;font-size:13px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:middle;margin-right:4px"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg> Cerrar sesión</button>
   </div>
 </header>
 <main>
@@ -577,6 +577,24 @@ function explosionOf(rec){
 
 function printCols(widths){
   return "<colgroup>"+widths.map(w=>'<col style="width:'+w+'%">').join("")+"</colgroup>";
+}
+
+function bagTypesOf(cfg){
+  if(cfg&&Array.isArray(cfg.bagTypes)) return cfg.bagTypes;
+  if(cfg&&num(cfg.envSize)>0) return [{name:"",size:num(cfg.envSize)}];
+  return [];
+}
+
+function partHasFlavors(rec,pid,part){
+  if(!rec) return false;
+  const d=rec.parts&&rec.parts[String(part)]&&rec.parts[String(part)][pid];
+  if(!d||!d.flavors) return false;
+  return FLAVORS.some(f=>{const x=d.flavors[f.code];return x&&(num(x.cajas)!==0||num(x.sueltas)!==0);});
+}
+
+function tortillaPerBox(pid,code){
+  const cfg=S.cfg[pid]; if(!cfg) return 0;
+  return code==="C"?num(cfg.qtyPerPackage):num(cfg.qtyPerPackageEsp);
 }
 
 function printSheetHtml(rec){
