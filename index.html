@@ -35,7 +35,7 @@ input{width:100%;padding:12px;border:1px solid #EAD9B8;border-radius:10px;font-s
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;background:#3A2A1A;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;z-index:99}
 .hidden{display:none!important}
 .mainnav{display:flex;gap:8px;margin-bottom:12px;justify-content:center;max-width:640px;margin-left:auto;margin-right:auto}
-.mainnav button{flex:0 1 auto;padding:10px 22px;border:none;border-radius:10px;background:#F0E2C8;color:#8E1616;font-weight:700;cursor:pointer}
+.mainnav button{flex:0 1 auto;padding:14px 32px;font-size:15px;border:none;border-radius:10px;background:#F0E2C8;color:#8E1616;font-weight:700;cursor:pointer}
 .mainnav button.active{background:#8E1616;color:#fff}
 .tabs{display:flex;gap:8px;overflow-x:auto;padding:4px 0 8px}
 .tabs button{flex:0 0 auto;padding:10px 14px;border:none;border-radius:20px;background:#F0E2C8;color:#8E1616;font-weight:700;cursor:pointer}
@@ -426,13 +426,17 @@ document.querySelectorAll(".mainnav button").forEach(b=>b.addEventListener("clic
       h+='<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:12px">';
       ["Do","Lu","Ma","Mi","Ju","Vi","Sá"].forEach(d=>h+='<div><b>'+d+'</b></div>');
       for(let i=0;i<startDay;i++) h+='<div></div>';
+      const today=new Date(); const todayStr=today.getFullYear()+"-"+String(today.getMonth()+1).padStart(2,"0")+"-"+String(today.getDate()).padStart(2,"0");
       for(let d=1;d<=daysInMonth;d++){
         const ds=calYear+"-"+String(calMonth+1).padStart(2,"0")+"-"+String(d).padStart(2,"0");
+        const isFuture = ds > todayStr;
         const col=colorFor(ds);
         const has=byDate[ds]&&byDate[ds].length;
-        h+='<button class="cal-day" data-date="'+ds+'" style="padding:8px 2px;border:none;border-radius:8px;background:'+(has?col:'#F0E2C8')+';color:'+(has?'#fff':'#3A2A1A')+';cursor:pointer;font-weight:700">'+d+'</button>';
+        const bg = isFuture ? '#E8E0D0' : (has ? col : '#BDBDBD');
+        const fg = isFuture ? '#B8AFA0' : (has ? '#fff' : '#424242');
+        h+='<button class="cal-day" data-date="'+ds+'" '+(isFuture?'disabled ':'')+'style="padding:8px 2px;border:none;border-radius:8px;background:'+bg+';color:'+fg+';cursor:'+(isFuture?'not-allowed':'pointer')+';font-weight:700;'+(isFuture?'opacity:0.6':'')+'">'+d+'</button>';
       }
-      h+='</div><div style="margin-top:8px;font-size:12px;display:flex;gap:12px;flex-wrap:wrap"><span><span style="display:inline-block;width:10px;height:10px;background:#2E7D32;border-radius:3px"></span> Todas</span><span><span style="display:inline-block;width:10px;height:10px;background:#F9A825;border-radius:3px"></span> Falta alguna</span><span><span style="display:inline-block;width:10px;height:10px;background:#C62828;border-radius:3px"></span> Mitad o más sin inventario</span></div></div>';
+      h+='</div><div style="margin-top:8px;font-size:12px;display:flex;gap:12px;flex-wrap:wrap"><span><span style="display:inline-block;width:10px;height:10px;background:#2E7D32;border-radius:3px"></span> Todas</span><span><span style="display:inline-block;width:10px;height:10px;background:#F9A825;border-radius:3px"></span> Falta alguna</span><span><span style="display:inline-block;width:10px;height:10px;background:#C62828;border-radius:3px"></span> Mitad o más sin inventario</span><span><span style="display:inline-block;width:10px;height:10px;background:#BDBDBD;border-radius:3px"></span> Ninguna sucursal</span></div></div>';
       $("branches").innerHTML='<div style="display:flex;gap:20px;flex-wrap:wrap;align-items:stretch;width:100%;justify-content:space-between"><div style="flex:1 1 48%;min-width:320px">'+h+'</div><div id="cal-list" style="flex:1 1 48%;min-width:320px"><div class="card"><p class="muted">Selecciona un día del calendario</p></div></div></div>';
       const atMin = (calYear===minDate.getFullYear() && calMonth===minDate.getMonth());
       const prevBtn=$("cal-prev"); if(prevBtn) prevBtn.disabled=atMin; if(prevBtn) prevBtn.style.opacity=atMin?0.4:1;
