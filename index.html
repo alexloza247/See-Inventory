@@ -8,7 +8,7 @@
 *{box-sizing:border-box}
 body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#FBF3E4;color:#3A2A1A}
 header{background:#8E1616;color:#fff;padding:16px;position:relative}
-.header-user{position:absolute;top:12px;right:12px;text-align:right;font-size:13px}
+.header-user{position:absolute;top:14px;right:12px;text-align:right;font-size:13px;display:flex;align-items:center;gap:6px}
 .header-user button{background:rgba(255,255,255,.2);color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:14px;padding:4px 10px;font-size:12px;cursor:pointer;margin-top:4px}
 header h1{margin:0;font-size:22px}
 header p{margin:4px 0 0;opacity:.9;font-size:13px}
@@ -79,8 +79,9 @@ input{width:100%;padding:12px;border:1px solid #EAD9B8;border-radius:10px;font-s
     <div><h1 style="margin:0">See Inventory</h1>
   <p style="margin:4px 0 0;opacity:.9;font-size:13px">Inventarios de tus sucursales · Fanáticos de la Pizza</p></div></div>
   <div class="header-user hidden" id="header-user">
-    <div id="sup-name"></div>
-    <button id="btn-logout">Cerrar sesión</button>
+    <span id="sup-name" style="text-transform:uppercase;font-weight:700"></span>
+    <span style="opacity:.7"> | </span>
+    <button id="btn-logout" style="background:none;border:none;color:#fff;cursor:pointer;font-size:13px">🚪 Cerrar sesión</button>
   </div>
 </header>
 <main>
