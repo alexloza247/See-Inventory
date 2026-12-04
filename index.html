@@ -388,7 +388,7 @@ async function showDetail(id){
   if(!inv)return;
   try{
     if(inv.data && inv.data._cfg){ CFG=inv.data._cfg; compatCfg(); }
-    else { const {data:cfgRow}=await sb.from("branch_configs").select("config").eq("branch",inv.branch).maybeSingle(); if(cfgRow && cfgRow.config){ CFG=cfgRow.config; compatCfg(); } }
+    else { const {data:cfgRow}=await sb.from("branch_configs").select("config").eq("branch",inv.branch).maybeSingle(); if(cfgRow && cfgRow.config){ CFG=cfgRow.config; compatCfg(); } else { CFG=defaultCfg(); compatCfg(); } }
   }catch(e){}
   const d=inv.data||{};
   const hdr=d.header||{};
@@ -396,8 +396,6 @@ async function showDetail(id){
   let h='';
   h+='<h2 style="margin:12px 0 6px">Resumen</h2>';
   h+='<div class="card"><p class="muted" style="margin:0"><b>'+esc(hdr.sucursal||inv.branch||"Sin sucursal")+'</b></p><p class="muted" style="margin:4px 0 0">'+esc(fechaLarga(hdr.fecha||inv.fecha||""))+(hdr.hora?(' · '+esc(hora12(hdr.hora))):"")+(hdr.turno?(' · '+esc(hdr.turno)):"")+'</p>'+((hdr.hechoPor||inv.user_name)?('<p class="muted" style="margin:4px 0 0">Realizado por '+esc(hdr.hechoPor||inv.user_name)+'</p>'):"")+'</div>';
-  if(inv.pdf_url){ h+='<a href="'+esc(inv.pdf_url)+'" target="_blank" class="btn primary no-print" style="width:100%;margin:8px 0;display:block;text-align:center;text-decoration:none;box-sizing:border-box">📄 Ver PDF</a>'; }
-  else { h+='<button class="btn primary no-print" id="btn-gen-pdf" style="width:100%;margin:8px 0">📄 Generar PDF</button>'; }
   h+='<button class="btn primary no-print" id="btn-print" style="width:100%;margin:8px 0">🖨️ Imprimir / Compartir PDF</button>';
   try{ h+=resumenHtml(d); }catch(e){ h+='<div class="card"><p style="color:#8E1616">Error mostrando resumen: '+esc(e.message)+'</p></div>'; toast('Error: '+e.message); }
   det.innerHTML=h;
@@ -626,7 +624,604 @@ $("btn-logout").addEventListener("click",async()=>{await sb.auth.signOut();locat
 boot();
 
 
-let CFG={};
+const DEFAULT_CFG={
+  "caja-familiar-qp": {
+    "group": "contable",
+    "inPackage": false,
+    "qtyPerPackage": "3",
+    "envSize": null,
+    "envUnit": "kg",
+    "useTare": false,
+    "tareWeight": null
+  },
+  "caja-chica": {
+    "group": "contable",
+    "inPackage": false,
+    "qtyPerPackage": null,
+    "envSize": null,
+    "envUnit": "kg",
+    "useTare": false,
+    "tareWeight": null
+  },
+  "tortilla-familiar": {
+    "group": "contable",
+    "inPackage": true,
+    "qtyPerPackage": 3,
+    "envSize": null,
+    "envUnit": "kg",
+    "useTare": false,
+    "tareWeight": null,
+    "qtyPerPackageEsp": 2
+  },
+  "tortilla-chica": {
+    "group": "contable",
+    "inPackage": true,
+    "qtyPerPackage": 2,
+    "envSize": null,
+    "envUnit": "kg",
+    "useTare": false,
+    "tareWeight": null,
+    "qtyPerPackageEsp": 2
+  },
+  "tortilla-canelo": {
+    "group": "contable",
+    "inPackage": true,
+    "qtyPerPackage": 1,
+    "envSize": null,
+    "envUnit": "kg",
+    "useTare": false,
+    "tareWeight": null
+  },
+  "tortilla-sarten": {
+    "group": "contable",
+    "inPackage": true,
+    "qtyPerPackage": 1,
+    "envSize": null,
+    "envUnit": "kg",
+    "useTare": false,
+    "tareWeight": null,
+    "qtyPerPackageEsp": 1
+  },
+  "adobada-cocida": {
+    "group": "nocontable",
+    "inPackage": false,
+    "qtyPerPackage": null,
+    "envSize": "0.400",
+    "envUnit": "kg",
+    "useTare": false,
+    "tareWeight": 0,
+    "bagTypes": [
+      {
+        "name": "",
+        "size": 0.4
+      }
+    ]
+  },
+  "boneless": {
+    "group": "contable",
+    "inPackage": false,
+    "qtyPerPackage": null,
+    "qtyPerPackageEsp": null,
+    "envSize": null,
+    "envUnit": "kg",
+    "useTare": false,
+    "tareWeight": null
+  },
+  "cajeta": {
+    "group": "nocontable",
+    "inPackage": false,
+    "qtyPerPackage": null,
+    "envSize": "1",
+    "envUnit": "kg",
+    "useTare": true,
+    "tareWeight": "0.06",
+    "bagTypes": [
+      {
+        "name": "",
+        "size": 1
+      }
+    ]
+  },
+  "cebolla-morada": {
+    "group": "nocontable",
+    "inPackage": false,
+    "qtyPerPackage": null,
+    "envSize": "0",
+    "envUnit": "kg",
+    "useTare": false,
+    "tareWeight": null,
+    "bagTypes": []
+  },
+  "chorizo-cocido": {
+    "group": "nocontable",
+    "inPackage": false,
+    "qtyPerPackage": null,
+    "envSize": "0.500",
+    "envUnit": "kg",
+    "useTare": false,
+    "tareWeight": null,
+    "bagTypes": [
+      {
+        "name": "",
+        "size": 0.5
+      }
+    ]
+  },
+  "glaseado": {
+    "group": "nocontable",
+    "inPackage": false,
+    "qtyPerPackage": null,
+    "envSize": "0.500",
+    "envUnit": "kg",
+    "useTare": true,
+    "tareWeight": "0.06",
+    "bagTypes": [
+      {
+        "name": "",
+        "size": 0.5
+      }
+    ]
+  },
+  "goma-pasta": {
+    "group": "nocontable",
+    "inPackage": false,
+    "qtyPerPackage": null,
+    "envSize": "0",
+    "envUnit": "kg",
+    "useTare": false,
+    "tareWeight": null,
+    "bagTypes": []
+  },
+  "jalapeno": {
+    "group": "nocontable",
+    "inPackage": false,
+    "qtyPerPackage": null,
+    "envSize": "1.75",
+    "envUnit": "kg",
+    "useTare": false,
+    "tareWeight": null,
+    "bagTypes": [
+      {
+        "name": "",
+        "size": 1.75
+      }
+    ]
+  },
+  "jamon": {
+    "group": "nocontable",
+    "inPackage": false,
+    "qtyPerPackage": null,
+    "envSize": "0.8",
+    "envUnit": "kg",
+    "useTare": false,
+    "tareWeight": null,
+    "bagTypes": [
+      {
+        "name": "",
+        "size": 0.8
+      }
+    ]
+  },
+  "mantequilla": {
+    "group": "nocontable",
+    "inPackage": false,
+    "qtyPerPackage": null,
+    "envSize": ".5",
+    "envUnit": "kg",
+    "useTare": false,
+    "tareWeight": null,
+    "bagTypes": [
+      {
+        "name": "",
+        "size": 0.5
+      }
+    ]
+  },
+  "pasta-pizza": {
+    "group": "nocontable",
+    "inPackage": false,
+    "qtyPerPackage": null,
+    "envSize": "3",
+    "envUnit": "kg",
+    "useTare": true,
+    "tareWeight": "0.54",
+    "bagTypes": [
+      {
+        "name": "",
+        "size": 3
+      }
+    ]
+  },
+  "pepperoni": {
+    "group": "nocontable",
+    "inPackage": false,
+    "qtyPerPackage": null,
+    "envSize": "5.67",
+    "envUnit": "kg",
+    "useTare": true,
+    "tareWeight": "0.42",
+    "bagTypes": [
+      {
+        "name": "",
+        "size": 5.67
+      }
+    ]
+  },
+  "pina": {
+    "group": "nocontable",
+    "inPackage": false,
+    "qtyPerPackage": null,
+    "envSize": "1.5",
+    "envUnit": "kg",
+    "useTare": true,
+    "tareWeight": "0.34",
+    "bagTypes": [
+      {
+        "name": "",
+        "size": 1.5
+      }
+    ]
+  },
+  "queso": {
+    "group": "nocontable",
+    "inPackage": false,
+    "qtyPerPackage": null,
+    "envSize": null,
+    "envUnit": "kg",
+    "useTare": true,
+    "tareWeight": ".90",
+    "bagTypes": [
+      {
+        "name": "Genérico ",
+        "size": "4.5"
+      },
+      {
+        "name": "Normal",
+        "size": "2.26"
+      }
+    ]
+  },
+  "queso-crema": {
+    "group": "nocontable",
+    "inPackage": false,
+    "qtyPerPackage": null,
+    "envSize": null,
+    "envUnit": "kg",
+    "useTare": true,
+    "tareWeight": ".025",
+    "bagTypes": [
+      {
+        "name": "",
+        "size": ".25"
+      }
+    ]
+  },
+  "salchicha-italiana": {
+    "group": "nocontable",
+    "inPackage": false,
+    "qtyPerPackage": null,
+    "envSize": null,
+    "envUnit": "kg",
+    "useTare": false,
+    "tareWeight": null,
+    "bagTypes": [
+      {
+        "name": "",
+        "size": ".5"
+      }
+    ]
+  },
+  "salchicha-polaca": {
+    "group": "nocontable",
+    "inPackage": false,
+    "qtyPerPackage": null,
+    "envSize": null,
+    "envUnit": "kg",
+    "useTare": false,
+    "tareWeight": null,
+    "bagTypes": [
+      {
+        "name": "",
+        "size": ".3"
+      }
+    ]
+  },
+  "tocino": {
+    "group": "nocontable",
+    "inPackage": false,
+    "qtyPerPackage": null,
+    "envSize": null,
+    "envUnit": "kg",
+    "useTare": false,
+    "tareWeight": null,
+    "bagTypes": [
+      {
+        "name": "",
+        "size": ".6"
+      }
+    ]
+  },
+  "salsa-habanera-sobre": {
+    "group": "contable",
+    "inPackage": true,
+    "qtyPerPackage": 500,
+    "weighBag": true,
+    "weightPerPiece": 0.009,
+    "envSize": null,
+    "envUnit": "kg",
+    "useTare": false,
+    "tareWeight": null
+  },
+  "salsa-tradicional-sobre": {
+    "group": "contable",
+    "inPackage": true,
+    "qtyPerPackage": 500,
+    "weighBag": true,
+    "weightPerPiece": 0.009,
+    "envSize": null,
+    "envUnit": "kg",
+    "useTare": false,
+    "tareWeight": null
+  },
+  "salsa-catsup-botella": {
+    "group": "contable",
+    "inPackage": false,
+    "qtyPerPackage": null,
+    "envSize": null,
+    "envUnit": "kg",
+    "useTare": false,
+    "tareWeight": null
+  },
+  "salsa-habanera-botella": {
+    "group": "contable",
+    "inPackage": false,
+    "qtyPerPackage": null,
+    "envSize": null,
+    "envUnit": "kg",
+    "useTare": false,
+    "tareWeight": null
+  },
+  "salsa-tradicional-botella": {
+    "group": "contable",
+    "inPackage": false,
+    "qtyPerPackage": null,
+    "envSize": null,
+    "envUnit": "kg",
+    "useTare": false,
+    "tareWeight": null
+  },
+  "aderezo-ranch": {
+    "group": "nocontable",
+    "inPackage": false,
+    "qtyPerPackage": null,
+    "envSize": null,
+    "envUnit": "kg",
+    "useTare": true,
+    "tareWeight": ".16",
+    "bagTypes": []
+  },
+  "aderezo-chipotle": {
+    "group": "nocontable",
+    "inPackage": false,
+    "qtyPerPackage": null,
+    "envSize": null,
+    "envUnit": "kg",
+    "useTare": true,
+    "tareWeight": ".16",
+    "bagTypes": []
+  },
+  "salsa-mango-habanero": {
+    "group": "nocontable",
+    "inPackage": false,
+    "qtyPerPackage": null,
+    "envSize": null,
+    "envUnit": "kg",
+    "useTare": true,
+    "tareWeight": "0.065",
+    "bagTypes": [
+      {
+        "name": "",
+        "size": ".57"
+      }
+    ]
+  },
+  "salsa-buffalo": {
+    "group": "nocontable",
+    "inPackage": false,
+    "qtyPerPackage": null,
+    "envSize": null,
+    "envUnit": "kg",
+    "useTare": true,
+    "tareWeight": "0.055",
+    "bagTypes": [
+      {
+        "name": "",
+        "size": ".414"
+      }
+    ]
+  },
+  "salsa-bbq": {
+    "group": "nocontable",
+    "inPackage": false,
+    "qtyPerPackage": null,
+    "envSize": null,
+    "envUnit": "kg",
+    "useTare": true,
+    "tareWeight": "0.055",
+    "bagTypes": [
+      {
+        "name": "",
+        "size": ".414"
+      }
+    ]
+  },
+  "pepsi-400": {
+    "group": "contable",
+    "inPackage": false,
+    "qtyPerPackage": null,
+    "envSize": null,
+    "envUnit": "kg",
+    "useTare": false,
+    "tareWeight": null
+  },
+  "pepsi-600": {
+    "group": "contable",
+    "inPackage": false,
+    "qtyPerPackage": null,
+    "envSize": null,
+    "envUnit": "kg",
+    "useTare": false,
+    "tareWeight": null
+  },
+  "sevenup-600": {
+    "group": "contable",
+    "inPackage": false,
+    "qtyPerPackage": null,
+    "envSize": null,
+    "envUnit": "kg",
+    "useTare": false,
+    "tareWeight": null
+  },
+  "manzana-600": {
+    "group": "contable",
+    "inPackage": false,
+    "qtyPerPackage": null,
+    "envSize": null,
+    "envUnit": "kg",
+    "useTare": false,
+    "tareWeight": null
+  },
+  "lipton-600": {
+    "group": "contable",
+    "inPackage": false,
+    "qtyPerPackage": null,
+    "envSize": null,
+    "envUnit": "kg",
+    "useTare": false,
+    "tareWeight": null
+  },
+  "epura-jugo-330": {
+    "group": "contable",
+    "inPackage": false,
+    "qtyPerPackage": null,
+    "envSize": null,
+    "envUnit": "kg",
+    "useTare": false,
+    "tareWeight": null
+  },
+  "epura-agua-1l": {
+    "group": "contable",
+    "inPackage": false,
+    "qtyPerPackage": null,
+    "envSize": null,
+    "envUnit": "kg",
+    "useTare": false,
+    "tareWeight": null
+  },
+  "pepsi-2l": {
+    "group": "contable",
+    "inPackage": false,
+    "qtyPerPackage": null,
+    "envSize": null,
+    "envUnit": "kg",
+    "useTare": false,
+    "tareWeight": null
+  },
+  "sevenup-2l": {
+    "group": "contable",
+    "inPackage": false,
+    "qtyPerPackage": null,
+    "envSize": null,
+    "envUnit": "kg",
+    "useTare": false,
+    "tareWeight": null
+  },
+  "manzana-2l": {
+    "group": "contable",
+    "inPackage": false,
+    "qtyPerPackage": null,
+    "envSize": null,
+    "envUnit": "kg",
+    "useTare": false,
+    "tareWeight": null
+  },
+  "domo-negro": {
+    "group": "contable",
+    "inPackage": false,
+    "qtyPerPackage": null,
+    "envSize": null,
+    "envUnit": "kg",
+    "useTare": false,
+    "tareWeight": null
+  },
+  "tenedor": {
+    "group": "contable",
+    "inPackage": false,
+    "qtyPerPackage": null,
+    "envSize": null,
+    "envUnit": "kg",
+    "useTare": false,
+    "tareWeight": null
+  },
+  "contenedor-2oz": {
+    "group": "contable",
+    "inPackage": false,
+    "qtyPerPackage": null,
+    "envSize": null,
+    "envUnit": "kg",
+    "useTare": false,
+    "tareWeight": null
+  },
+  "tapa-contenedor-2oz": {
+    "group": "contable",
+    "inPackage": false,
+    "qtyPerPackage": null,
+    "envSize": null,
+    "envUnit": "kg",
+    "useTare": false,
+    "tareWeight": null
+  },
+  "vaso-animado": {
+    "group": "contable",
+    "inPackage": false,
+    "qtyPerPackage": null,
+    "envSize": null,
+    "envUnit": "kg",
+    "useTare": false,
+    "tareWeight": null
+  },
+  "vaso-regular": {
+    "group": "contable",
+    "inPackage": false,
+    "qtyPerPackage": null,
+    "envSize": null,
+    "envUnit": "kg",
+    "useTare": false,
+    "tareWeight": null
+  },
+  "popote": {
+    "group": "contable",
+    "inPackage": false,
+    "qtyPerPackage": null,
+    "envSize": null,
+    "envUnit": "kg",
+    "useTare": false,
+    "tareWeight": null
+  },
+  "tapa-domo": {
+    "group": "contable",
+    "inPackage": true,
+    "qtyPerPackage": 1,
+    "envSize": null,
+    "envUnit": "kg",
+    "useTare": false,
+    "tareWeight": null
+  }
+};
+
+function defaultCfg(){ const c=JSON.parse(JSON.stringify(DEFAULT_CFG)); c.recipes=JSON.parse(JSON.stringify(DEFAULT_RECIPES)); return c; }
+
+let CFG=defaultCfg();
 const S={get cfg(){return CFG;}, set cfg(v){CFG=v;}};
 
 function compatCfg(){
