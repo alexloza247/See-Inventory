@@ -255,8 +255,10 @@ async function boot(){
   const savedTab=localStorage.getItem("see-tab")||"resumen";
   document.querySelectorAll(".mainnav button").forEach(x=>x.classList.toggle("active",x.dataset.nav===savedTab));
   await loadInventories();
-  const activeBtn=document.querySelector(".mainnav button.active");
-  if(activeBtn && savedTab!=="resumen") activeBtn.click();
+  if(savedTab==="calendario" || savedTab==="sucursales"){
+    const btn=document.querySelector('.mainnav button[data-nav="'+savedTab+'"]');
+    if(btn) btn.click();
+  }
 }
 async function loadInventories(){
   const box=$("branches");
@@ -369,7 +371,6 @@ document.querySelectorAll(".mainnav button").forEach(b=>b.addEventListener("clic
 $("btn-login").addEventListener("click",doLogin);
 $("pass").addEventListener("keydown",e=>{if(e.key==="Enter")doLogin();});
 $("btn-logout").addEventListener("click",async()=>{await sb.auth.signOut();location.reload();});
-sb.auth.onAuthStateChange((ev,session)=>{ if(session) boot(); });
 boot();
 
 
