@@ -274,7 +274,7 @@ function renderBranches(){
   if(!activeBranch || !branches.includes(activeBranch)) activeBranch=branches[0];
   const byBranch={};
   branches.forEach(b=>byBranch[b]=[]);
-  inventories.forEach(inv=>{ const b=inv.branch||"Sin sucursal"; if(!byBranch[b])byBranch[b]=[]; byBranch[b].push(inv); });
+  inventories.forEach(inv=>{ const b=inv.branch||(inv.data&&inv.data.header&&inv.data.header.sucursal)||"Sin sucursal"; if(!byBranch[b])byBranch[b]=[]; byBranch[b].push(inv); });
   let h='<div class="tabs">';
   branches.forEach(b=>{ h+='<button class="'+(b===activeBranch?'active':'')+'" data-branch="'+esc(b)+'">'+esc(b)+'</button>'; });
   h+='</div>';
