@@ -35,7 +35,7 @@ input{width:100%;padding:12px;border:1px solid #EAD9B8;border-radius:10px;font-s
 .line.hl{background:#FFF3E0;border:1px solid #E8C88A;border-radius:8px;padding:6px 8px;margin:4px 0;font-weight:700}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;background:#3A2A1A;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;z-index:99}
 .hidden{display:none!important}
-.mainnav{display:flex;gap:6px;margin:0 auto 12px;justify-content:center;background:#F5E6CC;padding:6px;border-radius:16px;max-width:520px;box-shadow:0 2px 8px rgba(0,0,0,.08);position:sticky;top:60px;z-index:49}
+.mainnav{display:flex;gap:6px;margin:-8px auto 12px;justify-content:center;background:#F5E6CC;padding:6px;border-radius:16px;max-width:520px;box-shadow:0 2px 8px rgba(0,0,0,.08);position:sticky;top:60px;z-index:49}
 .mainnav button{flex:1;padding:12px 0;font-size:14px;text-align:center;box-sizing:border-box;border:none;border-radius:12px;background:transparent;color:#8E1616;font-weight:700;cursor:pointer;transition:all .2s}
 .mainnav button.active{background:#8E1616;color:#fff;box-shadow:0 2px 6px rgba(142,22,22,.35)}
 .tabs{display:flex;gap:8px;overflow-x:auto;padding:4px 0 8px}
@@ -150,9 +150,11 @@ h3.sec{margin:16px 0 6px;color:#8E1616}
     <div><h1 style="margin:0">See Inventory</h1>
   <p style="margin:4px 0 0;opacity:.9;font-size:13px">Inventarios de tus sucursales</p></div></div>
   <div class="header-user hidden" id="header-user">
-    <span id="sup-name" style="text-transform:uppercase;font-weight:700"></span>
-    <span style="opacity:.7"> | </span>
-    <button id="btn-logout" style="background:none;border:none;color:#fff;cursor:pointer;font-size:13px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:middle;margin-right:4px"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg> Cerrar sesión</button>
+    <span id="sup-name" style="text-transform:uppercase;font-weight:700;cursor:pointer"></span><button id="btn-logout-desktop" style="background:none;border:none;color:#fff;cursor:pointer;font-size:13px;margin-left:8px">Cerrar sesión</button>
+    <div id="user-menu" class="hidden" style="position:absolute;top:52px;right:12px;background:#fff;color:#3A2A1A;border:1px solid #EAD9B8;border-radius:12px;box-shadow:0 4px 16px rgba(0,0,0,.15);padding:12px;min-width:180px;z-index:60">
+      <p style="margin:0 0 10px;font-weight:700" id="user-menu-name"></p>
+      <button id="btn-logout" style="width:100%;padding:10px;border:none;border-radius:8px;background:#8E1616;color:#fff;font-weight:700;cursor:pointer">Cerrar sesión</button>
+    </div>
   </div>
 </header>
 <main>
