@@ -396,6 +396,7 @@ async function showDetail(id){
   h+='<h2 style="margin:12px 0 6px">Resumen</h2>';
   h+='<div class="card"><p class="muted" style="margin:0"><b>'+esc(hdr.sucursal||inv.branch||"Sin sucursal")+'</b></p><p class="muted" style="margin:4px 0 0">'+esc(fechaLarga(hdr.fecha||inv.fecha||""))+(hdr.hora?(' · '+esc(hora12(hdr.hora))):"")+(hdr.turno?(' · '+esc(hdr.turno)):"")+'</p>'+((hdr.hechoPor||inv.user_name)?('<p class="muted" style="margin:4px 0 0">Realizado por '+esc(hdr.hechoPor||inv.user_name)+'</p>'):"")+'</div>';
   if(inv.pdf_url){ h+='<a href="'+esc(inv.pdf_url)+'" target="_blank" class="btn primary no-print" style="width:100%;margin:8px 0;display:block;text-align:center;text-decoration:none;box-sizing:border-box">📄 Ver PDF</a>'; }
+  else { h+='<button class="btn primary no-print" id="btn-gen-pdf" style="width:100%;margin:8px 0">📄 Generar PDF</button>'; }
   h+='<button class="btn primary no-print" id="btn-print" style="width:100%;margin:8px 0">🖨️ Imprimir / Compartir PDF</button>';
   try{ h+=resumenHtml(d); }catch(e){ h+='<div class="card"><p style="color:#8E1616">Error mostrando resumen: '+esc(e.message)+'</p></div>'; toast('Error: '+e.message); }
   det.innerHTML=h;
@@ -404,6 +405,22 @@ async function showDetail(id){
   history.pushState({detail:id},"");
   const popHandler=()=>{ if(history.state && history.state.detail===id){ det.classList.remove("hidden"); $("branches").classList.add("hidden"); } else { det.classList.add("hidden"); $("branches").classList.remove("hidden"); window.scrollTo(0,0); } };
   window.addEventListener("popstate",popHandler);
+  const genBtn=$("btn-gen-pdf");
+  if(genBtn){ genBtn.addEventListener("click",async()=>{
+    genBtn.textContent="Generando PDF..."; genBtn.disabled=true;
+    try{
+      const wrap=document.createElement("div"); wrap.innerHTML=printSheetHtml(inv.data||{}); wrap.style.cssText="position:fixed;left:-9999px;top:0;width:794px;background:#fff"; document.body.appendChild(wrap);
+      const pdfBlob=await html2pdf().set({margin:8,filename:"tmp.pdf",image:{type:"jpeg",quality:0.98},html2canvas:{scale:2,useCORS:true},jsPDF:{unit:"mm",format:"letter",orientation:"portrait"}}).from(wrap).outputPdf("blob");
+      document.body.removeChild(wrap);
+      const pdfPath=(inv.branch||"sin-sucursal")+"/"+((inv.data&&inv.data.header&&inv.data.header.fecha)||inv.fecha||"sin-fecha")+"_"+inv.id+".pdf";
+      const {error:upErr}=await sb.storage.from("inventory-pdfs").upload(pdfPath,pdfBlob,{contentType:"application/pdf",upsert:true});
+      if(upErr) throw upErr;
+      const {data:pub}=sb.storage.from("inventory-pdfs").getPublicUrl(pdfPath);
+      await sb.from("inventories").update({pdf_url:pub.publicUrl}).eq("id",inv.id);
+      genBtn.outerHTML='<a href="'+pub.publicUrl+'" target="_blank" class="btn primary no-print" style="width:100%;margin:8px 0;display:block;text-align:center;text-decoration:none;box-sizing:border-box">📄 Ver PDF</a>';
+      toast("PDF generado y guardado");
+    }catch(e){ genBtn.textContent="Error al generar PDF"; genBtn.disabled=false; toast("Error: "+e.message); }
+  }); }
   $("btn-print").addEventListener("click",async()=>{
     try{
       const {data:cfgRow}=await sb.from("branch_configs").select("config").eq("branch",inv.branch).maybeSingle();
