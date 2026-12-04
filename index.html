@@ -365,7 +365,7 @@ function renderBranches(){
   inventories.forEach(inv=>{ const b=inv.branch||(inv.data&&inv.data.header&&inv.data.header.sucursal)||"Sin sucursal"; if(!byBranch[b])byBranch[b]=[]; byBranch[b].push(inv); });
   let h='<div class="tabs">';
   branches.forEach(b=>{ h+='<button class="'+(b===activeBranch?'active':'')+'" data-branch="'+esc(b)+'">'+esc(b)+'</button>'; });
-  h+='</div>';
+  h+='</div><input id="inv-search" type="text" placeholder="Buscar por día (ej. 3 dic, 2026-12-03)" style="width:100%;padding:10px;border:1px solid #F0E2C8;border-radius:10px;margin:0 0 12px;box-sizing:border-box">';
   const list=byBranch[activeBranch]||[];
   h+='<div class="branch-section"><div class="branch-head"><span>'+esc(activeBranch)+'</span><span>'+list.length+' inventario'+(list.length===1?'':'s')+'</span></div>';
   if(!list.length) h+='<div class="card"><p class="muted">Sin inventarios en este periodo.</p></div>';
@@ -388,6 +388,8 @@ function renderBranches(){
   h+='</div>';
   box.innerHTML=h;
   box.querySelectorAll(".tabs button").forEach(b=>b.addEventListener("click",()=>{activeBranch=b.dataset.branch;renderBranches();}));
+  const si=$("inv-search");
+  if(si){ si.addEventListener("input",()=>{ const q=si.value.toLowerCase().trim(); box.querySelectorAll(".inv-card[data-id]").forEach(el=>{ el.style.display=(!q||el.textContent.toLowerCase().includes(q))?"":"none"; }); }); }
   box.querySelectorAll(".inv-card").forEach(el=>el.addEventListener("click",()=>showDetail(el.dataset.id)));
 }
 async function showDetail(id){
@@ -408,7 +410,9 @@ async function showDetail(id){
   det.innerHTML=h;
   det.classList.remove("hidden");
   $("branches").classList.add("hidden");
-  $("btn-back").addEventListener("click",()=>{det.classList.add("hidden");$("branches").classList.remove("hidden");window.scrollTo(0,0);});
+  $("btn-back").addEventListener("click",()=>{history.back();});
+  history.pushState({detail:id},"");
+  window.addEventListener("popstate",()=>{det.classList.add("hidden");$("branches").classList.remove("hidden");window.scrollTo(0,0);},{once:true});
   $("btn-print").addEventListener("click",async()=>{
     try{
       const {data:cfgRow}=await sb.from("branch_configs").select("config").eq("branch",inv.branch).maybeSingle();
