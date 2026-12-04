@@ -124,6 +124,7 @@ h3.sec{margin:16px 0 6px;color:#8E1616}
   #branches > div > div{flex:1 1 45% !important}
   header h1{font-size:26px !important}
 }
+.per-btn{padding:10px 16px;border:none;border-radius:10px;background:transparent;color:#8E1616;font-weight:700;cursor:pointer;transition:all .2s;white-space:nowrap}.per-btn.active{background:#8E1616;color:#fff;box-shadow:0 2px 6px rgba(142,22,22,.35)}
 </style>
 </head>
 <body>
@@ -447,7 +448,12 @@ document.querySelectorAll(".mainnav button").forEach(b=>b.addEventListener("clic
         allPids.forEach(pid=>{
           try{
             const dif=typeof difOf==="function"?difOf(data,pid):null;
-            if(dif!==null&&dif!==undefined&&!isNaN(dif)){ if(dif < -0.1) faltantes++; else if(dif>0) sobrantes++; }
+            if(dif!==null&&dif!==undefined&&!isNaN(dif)){
+              const prod=PRODUCTS[pid]||{};
+              const isNoContable = prod && (prod.contable===false || prod.type==='no-contable' || (CFG && CFG.noContables && CFG.noContables.includes(pid)));
+              const margin = isNoContable ? -0.3 : -0.1;
+              if(dif < margin) faltantes++; else if(dif>0) sobrantes++;
+            }
           }catch(e){}
         });
       });
