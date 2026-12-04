@@ -420,13 +420,14 @@ document.querySelectorAll(".mainnav button").forEach(b=>b.addEventListener("clic
   if(view==="resumen"){
     const supName=(currentProfile&&(currentProfile.user_name||currentProfile.email))||"Supervisor";
     const displayName=supName.includes("@")?supName.split("@")[0].replace(/\./g," ").toUpperCase():supName.toUpperCase();
-    let period=new Date().toISOString().slice(0,10);
+    function localDateStr(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+    let period=localDateStr(new Date());
     function daysInPeriod(p){
       return [p];
     }
     function recentDays(){
       const arr=[]; const today=new Date();
-      for(let i=0;i<7;i++){ const d=new Date(today); d.setDate(d.getDate()-i); arr.push(d.toISOString().slice(0,10)); }
+      for(let i=0;i<7;i++){ const d=new Date(today); d.setDate(d.getDate()-i); arr.push(localDateStr(d)); }
       return arr;
     }
     function dayLabel(ds){
@@ -450,9 +451,15 @@ document.querySelectorAll(".mainnav button").forEach(b=>b.addEventListener("clic
           }catch(e){}
         });
       });
-      let estado="Al corriente";
-      if(missingDays>=3||faltantes>=5) estado="Revisión inmediata";
-      else if(missingDays>0||faltantes>0) estado="Pendiente";
+      const totalProducts = invs.reduce((acc,inv)=>acc+Object.keys((inv.data&&inv.data.kardex)||{}).length,0) || 1;
+      const sinFaltantes = totalProducts - faltantes;
+      const pctSin = Math.round((sinFaltantes/totalProducts)*100);
+      let estado="Perfecto";
+      if(pctSin<50) estado="Revisión inmediata";
+      else if(pctSin<=79) estado="Pendiente de revisión";
+      else if(pctSin<=99) estado="Bien";
+      else estado="Perfecto";
+      if(missingDays>0 && estado==="Perfecto") estado="Pendiente de revisión";
       const detalles=[];
       if(faltantes>=5) detalles.push("hay varios faltantes");
       else if(faltantes>0) detalles.push("hay faltantes");
@@ -471,16 +478,16 @@ document.querySelectorAll(".mainnav button").forEach(b=>b.addEventListener("clic
         }catch(e){}
         stats.push({br, mgr:(window._managers&&window._managers[br])||"—", ...branchStats(br,period)});
       }
-      const needReview=stats.filter(s=>s.estado!=="Al corriente").length;
+      const needReview=stats.filter(s=>s.estado!=="Perfecto").length;
       let h='<div class="card"><h2 style="margin:0 0 12px">¡Hola, '+esc(displayName)+'!</h2>';
       h+='<p style="margin:0 0 12px;font-weight:700;color:'+(needReview?'#8E1616':'#2E7D32')+'">'+(needReview?('Hay '+needReview+' sucursal'+(needReview>1?'es':'')+' que debes revisar'):'Todo en orden')+'</p>';
-      h+='<div style="display:flex;gap:8px;margin-bottom:16px;overflow-x:auto;padding-bottom:4px">';
+      h+='<div style="display:flex;gap:6px;margin-bottom:16px;overflow-x:auto;padding:6px;background:#F5E6CC;border-radius:16px;box-shadow:0 2px 8px rgba(0,0,0,.08)">';
       recentDays().forEach(ds=>{ h+='<button class="per-btn '+(period===ds?"active":"")+'" data-per="'+ds+'" style="white-space:nowrap">'+esc(dayLabel(ds))+'</button>'; });
       h+='</div>';
       h+='<h3 style="margin:0 0 10px">Sucursales</h3><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,320px));gap:12px">';
       stats.forEach(s=>{
-        const color=s.estado==="Al corriente"?"#2E7D32":(s.estado==="Pendiente"?"#F9A825":"#C62828");
-        h+='<div class="inv-card" data-br="'+esc(s.br)+'" style="border-left:6px solid '+color+'"><b>'+esc(s.br)+'</b><div class="inv-meta">Gerente: '+esc(s.mgr)+'</div><div class="inv-meta">Estado: <b style="color:'+color+'">'+s.estado+(s.detalles&&s.detalles.length&&s.estado!=="Al corriente"?(", "+s.detalles.join(", ")):"")+'</b></div><div class="inv-meta">Inventario: '+s.inventarioEstado+'</div><div class="inv-meta">Kardex: '+s.kardexEstado+'</div><div class="inv-meta">'+(s.estado==="Al corriente"?s.detalles.map(esc).join(" · "):"")+'</div></div>';
+        const color=s.estado==="Perfecto"?"#2E7D32":(s.estado==="Bien"?"#7CB342":(s.estado==="Pendiente de revisión"?"#F9A825":"#C62828"));
+        h+='<div class="inv-card" data-br="'+esc(s.br)+'" style="border-left:6px solid '+color+'"><b>'+esc(s.br)+'</b><div class="inv-meta">Gerente: '+esc(s.mgr)+'</div><div class="inv-meta">Estado: <b style="color:'+color+'">'+s.estado+(s.detalles&&s.detalles.length&&s.estado!=="Perfecto"?(", "+s.detalles.join(", ")):"")+'</b></div><div class="inv-meta" style="margin-top:10px">Inventario: <b>'+s.inventarioEstado+'</b></div><div class="inv-meta">Kardex: <b>'+s.kardexEstado+'</b></div><div class="inv-meta">'+(s.estado==="Perfecto"?s.detalles.map(esc).join(" · "):"")+'</div></div>';
       });
       h+='</div></div>';
       $("branches").innerHTML=h;
