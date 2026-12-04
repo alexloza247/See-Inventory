@@ -298,9 +298,13 @@ function renderBranches(){
   box.querySelectorAll(".tabs button").forEach(b=>b.addEventListener("click",()=>{activeBranch=b.dataset.branch;renderBranches();}));
   box.querySelectorAll(".inv-card").forEach(el=>el.addEventListener("click",()=>showDetail(el.dataset.id)));
 }
-function showDetail(id){
+async function showDetail(id){
   const inv=inventories.find(x=>x.id===id);
   if(!inv)return;
+  try{
+    const {data:cfgRow}=await sb.from("branch_configs").select("config").eq("branch",inv.branch).maybeSingle();
+    if(cfgRow && cfgRow.config) CFG=cfgRow.config;
+  }catch(e){}
   const d=inv.data||{};
   const hdr=d.header||{};
   const det=$("detail");
@@ -308,7 +312,7 @@ function showDetail(id){
   h+='<h2 style="margin:12px 0 6px">Resumen</h2>';
   h+='<div class="card"><p class="muted" style="margin:0"><b>'+esc(hdr.sucursal||inv.branch||"Sin sucursal")+'</b></p><p class="muted" style="margin:4px 0 0">'+esc(fechaLarga(hdr.fecha||inv.fecha||""))+(hdr.hora?(' · '+esc(hora12(hdr.hora))):"")+(hdr.turno?(' · '+esc(hdr.turno)):"")+'</p>'+((hdr.hechoPor||inv.user_name)?('<p class="muted" style="margin:4px 0 0">Realizado por '+esc(hdr.hechoPor||inv.user_name)+'</p>'):"")+'</div>';
   h+='<button class="btn primary no-print" id="btn-print" style="width:100%;margin:8px 0">🖨️ Imprimir / Compartir PDF</button>';
-  h+=resumenHtml(d);
+  try{ h+=resumenHtml(d); }catch(e){ h+='<div class="card"><p style="color:#8E1616">Error mostrando resumen: '+esc(e.message)+'</p></div>'; toast('Error: '+e.message); }
   det.innerHTML=h;
   det.classList.remove("hidden");
   $("branches").classList.add("hidden");
