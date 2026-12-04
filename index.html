@@ -455,7 +455,6 @@ document.querySelectorAll(".mainnav button").forEach(b=>b.addEventListener("clic
       else if(missingDays>0||faltantes>0) estado="Pendiente";
       const detalles=[];
       if(missingDays>0) detalles.push(missingDays+" día"+(missingDays>1?"s":"")+" sin inventario");
-      if(faltantes>0) detalles.push("Hay "+faltantes+" faltante"+(faltantes>1?"s":""));
       if(!detalles.length) detalles.push("Todo en orden");
       const inventarioEstado=invs.length?"Completado":"Pendiente";
       const kardexEstado=invs.some(inv=>{const k=(inv.data&&inv.data.kardex)||{}; return Object.values(k).some(v=>v!==null&&v!==""&&v!==undefined&&v!==0);})?"Completado":"Pendiente";
