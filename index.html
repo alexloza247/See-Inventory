@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>See Inventory — Supervisor</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#FBF3E4;color:#3A2A1A}
+header{background:#8E1616;color:#fff;padding:16px}
+header h1{margin:0;font-size:22px}
+header p{margin:4px 0 0;opacity:.9;font-size:13px}
+main{max-width:860px;margin:0 auto;padding:14px 12px 120px}
+.card{background:#fff;border-radius:14px;padding:16px;margin:12px 0;box-shadow:0 2px 10px rgba(142,22,22,.08)}
+.btn{border:none;border-radius:12px;padding:12px 16px;font-size:15px;font-weight:700;cursor:pointer;width:100%}
+.btn.primary{background:#8E1616;color:#fff}
+.btn.secondary{background:#F0E2C8;color:#8E1616}
+.btn.ghost{background:transparent;color:#8E1616;border:1px solid #EAD9B8}
+label.f{display:block;margin:12px 0 6px;font-weight:700;font-size:14px}
+input{width:100%;padding:12px;border:1px solid #EAD9B8;border-radius:10px;font-size:16px;background:#fff}
+.muted{color:#9A7B4F;font-size:14px}
+.branch-section{margin:22px 0}
+.branch-head{background:#8E1616;color:#fff;padding:12px 14px;border-radius:12px;font-weight:800;font-size:17px;display:flex;justify-content:space-between;align-items:center}
+.branch-head span{font-size:13px;font-weight:600;opacity:.9}
+.inv-card{background:#fff;border-radius:12px;padding:14px;margin:10px 0;border:1px solid #F0E2C8;cursor:pointer}
+.inv-card:active{transform:scale(.99)}
+.inv-card b{font-size:16px}
+.inv-meta{color:#9A7B4F;font-size:13px;margin-top:4px}
+.detail-prod{background:#fff;border-radius:10px;padding:12px;margin:8px 0;border:1px solid #F0E2C8}
+.detail-prod b{font-size:15px}
+.line{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px dashed #F0E2C8;font-size:14px}
+.line.hl{background:#FFF3E0;border:1px solid #E8C88A;border-radius:8px;padding:6px 8px;margin:4px 0;font-weight:700}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;background:#3A2A1A;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;z-index:99}
+.hidden{display:none!important}
+@media print{
+  @page{size:letter portrait;margin:8mm}
+  body{background:#fff;color:#000}
+  header,nav,.no-print{display:none!important}
+  main{padding:0}
+  .card,.detail-prod{box-shadow:none;border:1px solid #000}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>See Inventory</h1>
+  <p>Inventarios de tus sucursales · Fanáticos de la Pizza</p>
+</header>
+<main>
+  <div id="login-view" class="card">
+    <h2 style="margin-top:0">Iniciar sesión</h2>
+    <p class="muted">Supervisor</p>
+    <label class="f">Usuario</label>
+    <input id="user" autocomplete="username" placeholder="Usuario">
+    <label class="f">Contraseña</label>
+    <input id="pass" type="password" autocomplete="current-password" placeholder="Contraseña">
+    <p id="login-err" class="muted" style="color:#8E1616"></p>
+    <button class="btn primary" id="btn-login">Entrar</button>
+  </div>
+
+  <div id="app-view" class="hidden">
+    <div class="card no-print">
+      <p style="margin:0"><b id="sup-name"></b></p>
+      <p class="muted" style="margin:4px 0 0">Últimos 6 meses · por sucursal</p>
+      <button class="btn ghost" id="btn-logout" style="margin-top:10px">Cerrar sesión</button>
+    </div>
+    <div id="branches"></div>
+    <div id="detail" class="hidden"></div>
+  </div>
+</main>
+<div id="toast" class="toast hidden"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+const SUPABASE_URL="https://edbkdmyiydnscvkenplp.supabase.co";
+const SUPABASE_KEY="sb_publishable_B96vKWPFFVNNc6J5WTJbHQ_h-MaMjLR";
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
+const $=id=>document.getElementById(id);
+function toast(m){const t=$("toast");t.textContent=m;t.classList.remove("hidden");clearTimeout(t._t);t._t=setTimeout(()=>t.classList.add("hidden"),2600);}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function normUser(u){return String(u||"").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,".").replace(/^\.+|\.+$/g,"");}
+function emailFromUser(u){return normUser(u)+"@keepinventory.local";}
+function fechaLarga(iso){if(!iso)return "Sin fecha";const d=new Date(iso+"T12:00:00");if(isNaN(d))return iso;return d.toLocaleDateString("es-MX",{weekday:"long",day:"numeric",month:"long",year:"numeric"}).replace(/^\w/,c=>c.toUpperCase());}
+function hora12(hhmm){if(!hhmm)return "";const m=String(hhmm).match(/^(\d{1,2}):(\d{2})/);if(!m)return hhmm;let h=parseInt(m[1],10);const min=m[2];const ap=h>=12?"pm":"am";h=h%12||12;return h+":"+min+" "+ap;}
+
+let currentUser=null, currentProfile=null, branches=[], inventories=[];
+
+async function doLogin(){
+  const u=$("user").value.trim(), p=$("pass").value;
+  if(!u||!p){$("login-err").textContent="Escribe usuario y contraseña";return;}
+  $("login-err").textContent="";
+  const {error}=await sb.auth.signInWithPassword({email:emailFromUser(u),password:p});
+  if(error){$("login-err").textContent="No se pudo iniciar sesión: "+error.message;return;}
+  await boot();
+}
+async function boot(){
+  const {data:{user}}=await sb.auth.getUser();
+  if(!user){$("login-view").classList.remove("hidden");$("app-view").classList.add("hidden");return;}
+  currentUser=user;
+  // perfil
+  const {data:prof}=await sb.from("profiles").select("*").eq("id",user.id).maybeSingle();
+  currentProfile=prof;
+  $("sup-name").textContent = prof ? (prof.name||prof.email||"Supervisor") : (user.email||"Supervisor");
+  // sucursales asignadas
+  const {data:assign,error:ae}=await sb.from("supervisor_sucursales").select("branch").eq("supervisor_id",user.id);
+  if(ae){toast("Error cargando sucursales: "+ae.message);}
+  branches=(assign||[]).map(r=>r.branch).filter(Boolean);
+  $("login-view").classList.add("hidden");
+  $("app-view").classList.remove("hidden");
+  $("detail").classList.add("hidden");
+  await loadInventories();
+}
+async function loadInventories(){
+  const box=$("branches");
+  if(!branches.length){box.innerHTML='<div class="card"><p class="muted">No tienes sucursales asignadas todavía. Pídele a Alejandro que te asigne.</p></div>';return;}
+  box.innerHTML='<div class="card"><p class="muted">Cargando inventarios…</p></div>';
+  const since=new Date(); since.setMonth(since.getMonth()-6);
+  const sinceStr=since.toISOString().slice(0,10);
+  const {data,error}=await sb.from("inventories").select("*").in("branch",branches).gte("fecha",sinceStr).order("fecha",{ascending:false});
+  if(error){box.innerHTML='<div class="card"><p class="muted" style="color:#8E1616">Error: '+esc(error.message)+'</p></div>';return;}
+  inventories=data||[];
+  renderBranches();
+}
+function renderBranches(){
+  const box=$("branches");
+  if(!inventories.length){box.innerHTML='<div class="card"><p class="muted">No hay inventarios en los últimos 6 meses.</p></div>';return;}
+  const byBranch={};
+  branches.forEach(b=>byBranch[b]=[]);
+  inventories.forEach(inv=>{ const b=inv.branch||"Sin sucursal"; if(!byBranch[b])byBranch[b]=[]; byBranch[b].push(inv); });
+  let h="";
+  Object.keys(byBranch).sort().forEach(b=>{
+    const list=byBranch[b];
+    h+='<div class="branch-section"><div class="branch-head"><span>'+esc(b)+'</span><span>'+list.length+' inventario'+(list.length===1?'':'s')+'</span></div>';
+    if(!list.length) h+='<div class="card"><p class="muted">Sin inventarios en este periodo.</p></div>';
+    list.forEach(inv=>{
+      const d=inv.data||{};
+      const hdr=d.header||{};
+      const fecha=hdr.fecha||inv.fecha||"";
+      const hora=hdr.hora||"";
+      const quien=hdr.hechoPor||inv.user_name||d._by||"";
+      h+='<div class="inv-card" data-id="'+esc(inv.id)+'"><b>'+esc(fechaLarga(fecha))+(hora?(' · '+esc(hora12(hora))):'')+'</b><div class="inv-meta">'+esc(hdr.turno?('Turno '+hdr.turno+' · '):'')+(quien?('Realizado por '+esc(quien)):'')+'</div></div>';
+    });
+    h+='</div>';
+  });
+  box.innerHTML=h;
+  box.querySelectorAll(".inv-card").forEach(el=>el.addEventListener("click",()=>showDetail(el.dataset.id)));
+}
+function showDetail(id){
+  const inv=inventories.find(x=>x.id===id);
+  if(!inv)return;
+  const d=inv.data||{};
+  const hdr=d.header||{};
+  const det=$("detail");
+  let h='<button class="btn secondary no-print" id="btn-back" style="margin-bottom:12px">← Volver a la lista</button>';
+  h+='<div class="card"><p style="margin:0"><b>'+esc(inv.branch||hdr.sucursal||"")+'</b></p><p class="muted" style="margin:4px 0 0">'+esc(fechaLarga(hdr.fecha||inv.fecha||""))+(hdr.hora?(' · '+esc(hora12(hdr.hora))):'')+(hdr.turno?(' · Turno '+esc(hdr.turno)):'')+'</p>'+(hdr.hechoPor?('<p class="muted" style="margin:4px 0 0">Realizado por '+esc(hdr.hechoPor)+'</p>'):'')+'</div>';
+  h+='<button class="btn primary no-print" id="btn-print" style="margin-bottom:12px">🖨️ Imprimir / Compartir PDF</button>';
+  // Resumen simple desde data
+  const kardex=d.kardex||{};
+  const parts=d.parts||{};
+  // Mostrar secciones con valores guardados
+  h+='<div class="card"><p class="muted"><b>Resumen del inventario</b></p>';
+  const sections=["CAJAS","TORTILLAS","INGREDIENTES","SALSAS","ADEREZOS","REFRESCOS","DESECHABLES"];
+  // Lista de productos: usar claves de kardex + parts
+  const pids=new Set();
+  Object.keys(kardex).forEach(k=>pids.add(k));
+  ["1","2"].forEach(part=>{ const pp=parts[part]||{}; Object.keys(pp).forEach(k=>pids.add(k)); });
+  if(!pids.size) h+='<p class="muted">Sin datos capturados.</p>';
+  [...pids].sort().forEach(pid=>{
+    const k=kardex[pid];
+    const cf=(parts["1"]&&parts["1"][pid])||{};
+    const coc=(parts["2"]&&parts["2"][pid])||{};
+    h+='<div class="detail-prod"><b>'+esc(pid)+'</b>';
+    if(cf&&Object.keys(cf).length) h+='<div class="line"><span>Cuarto frío</span><span>'+esc(JSON.stringify(cf))+'</span></div>';
+    if(coc&&Object.keys(coc).length) h+='<div class="line"><span>Cocina</span><span>'+esc(JSON.stringify(coc))+'</span></div>';
+    if(k!==undefined&&k!==null&&k!=="") h+='<div class="line hl"><span>Kardex</span><span>'+esc(String(k))+'</span></div>';
+    h+='</div>';
+  });
+  h+='</div>';
+  det.innerHTML=h;
+  det.classList.remove("hidden");
+  $("branches").classList.add("hidden");
+  $("btn-back").addEventListener("click",()=>{det.classList.add("hidden");$("branches").classList.remove("hidden");window.scrollTo(0,0);});
+  $("btn-print").addEventListener("click",()=>window.print());
+  window.scrollTo(0,0);
+}
+$("btn-login").addEventListener("click",doLogin);
+$("pass").addEventListener("keydown",e=>{if(e.key==="Enter")doLogin();});
+$("btn-logout").addEventListener("click",async()=>{await sb.auth.signOut();location.reload();});
+sb.auth.onAuthStateChange((ev,session)=>{ if(session) boot(); });
+boot();
+</script>
+</body>
+</html>
