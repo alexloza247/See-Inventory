@@ -53,6 +53,10 @@ input{width:100%;padding:12px;border:1px solid #EAD9B8;border-radius:10px;font-s
 .prod-head{display:flex;justify-content:space-between;align-items:baseline}
 .um{color:#8E1616;font-weight:700;font-size:12px}
 h3.sec{margin:16px 0 6px;color:#8E1616}
+  .secchips{display:flex;gap:6px;overflow-x:auto;flex-wrap:nowrap;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin-top:8px;padding-bottom:2px}
+  .secchips::-webkit-scrollbar{display:none}
+  .secchip{flex:0 0 auto;border:none;background:#F0E2C8;color:#7A5C33;border-radius:20px;padding:6px 12px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+  .secchip:active{background:#8E1616;color:#fff}
   @media print{
     @page{size:letter portrait;margin:5mm}
     html,body{background:#fff!important;color:#000;font-size:10pt!important;-webkit-text-size-adjust:100%;text-size-adjust:100%}
@@ -417,10 +421,34 @@ async function showDetail(id){
   let h='';
   h+='<h2 style="margin:12px 0 6px">Resumen</h2>';
   h+='<div class="card"><p class="muted" style="margin:0"><b>'+esc(hdr.sucursal||inv.branch||"Sin sucursal")+'</b></p><p class="muted" style="margin:4px 0 0">'+esc(fechaLarga(hdr.fecha||inv.fecha||""))+(hdr.hora?(' · '+esc(hora12(hdr.hora))):"")+(hdr.turno?(' · '+esc(hdr.turno)):"")+'</p>'+((hdr.hechoPor||inv.user_name)?('<p class="muted" style="margin:4px 0 0">Realizado por '+esc(hdr.hechoPor||inv.user_name)+'</p>'):"")+'</div>';
+  /* Faltantes: productos con inventario 0 SIN contar Devolución/Merma.
+     Los insumos desactivados en Configuración no aparecen. */
+  const faltantes=PRODUCTS.filter(pr=>{
+    if(typeof CFG!=="undefined"&&CFG[pr.id]&&CFG[pr.id].active===false) return false;
+    const _t=d._totals&&d._totals[pr.id];
+    let tt;
+    if(_t) tt=num(_t.inv)-num(d.devmer&&d.devmer[pr.id]);
+    else { tt=partTotal(d,pr.id,1)+partTotal(d,pr.id,2); const exKey=EXPLOSION_PRODUCTS[pr.id]; if(exKey) tt+=num(explosionOf(d)[exKey]); }
+    return tt===0;
+  });
+  h+='<div class="card" style="border:1px solid #E8B4B4;background:#FFF5F5"><h3 style="margin:0 0 8px;color:#8E1616">Faltantes (no hay en el inventario)</h3>'
+    +(faltantes.length
+      ?'<ul style="margin:0;padding-left:18px">'+faltantes.map(pr=>'<li>'+esc(pr.name)+'</li>').join('')+'</ul>'
+      :'<p class="muted" style="margin:0">No hay faltantes, todo tiene inventario.</p>')
+    +'</div>';
   h+='<button class="btn primary no-print" id="btn-print" style="width:100%;margin:8px 0;text-align:center;display:block">🖨️ Imprimir / Compartir PDF</button>';
-  h+='<div style="margin:10px 0 4px"><input type="search" id="see-search" placeholder="🔍 Buscar producto..." autocomplete="off" style="width:100%;padding:10px 12px;font-size:15px;border:1px solid #EAD9B8;border-radius:10px;background:#fff;color:#3A2A1A"></div><p class="muted" id="see-no-results" hidden style="margin:4px 0">Sin resultados para esa búsqueda.</p>';
+  h+='<div style="margin:10px 0 4px"><input type="search" id="see-search" placeholder="🔍 Buscar producto..." autocomplete="off" style="width:100%;padding:10px 12px;font-size:15px;border:1px solid #EAD9B8;border-radius:10px;background:#fff;color:#3A2A1A"></div><p class="muted" id="see-no-results" hidden style="margin:4px 0">Sin resultados para esa búsqueda.</p>'
+    +'<div class="secchips" style="margin:8px 0">'+SECTIONS.map(s=>'<button class="secchip" data-see-jump="'+esc(s)+'">'+esc(s)+'</button>').join('')+'</div>';
   try{ h+=resumenHtml(d); }catch(e){ h+='<div class="card"><p style="color:#8E1616">Error mostrando resumen: '+esc(e.message)+'</p></div>'; toast('Error: '+e.message); }
   det.innerHTML=h;
+  det.querySelectorAll("[data-see-jump]").forEach(b=>b.addEventListener("click",()=>{
+    const sec=b.dataset.seeJump;
+    const head=det.querySelector('h3.sec[data-resumen-sec="'+sec+'"]');
+    if(!head) return;
+    const top=document.querySelector("header");
+    const off=top?top.offsetHeight:0;
+    window.scrollTo({top:Math.max(0,head.offsetTop-off-8),behavior:"smooth"});
+  }));
   det.classList.remove("hidden");
   const sInput=$("see-search");
   if(sInput){ sInput.addEventListener("input",()=>{
