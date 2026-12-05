@@ -415,6 +415,11 @@ async function showDetail(id){
     if(inv.data && inv.data._cfg){ CFG=inv.data._cfg; compatCfg(); }
     else { const {data:cfgRow}=await sb.from("branch_configs").select("config").eq("branch",inv.branch).maybeSingle(); if(cfgRow && cfgRow.config){ CFG=cfgRow.config; compatCfg(); } else { CFG=defaultCfg(); compatCfg(); } }
   }catch(e){}
+  /* Config actual de la sucursal: para excluir de Faltantes los insumos
+     desactivados DESPUÉS de guardar este inventario (el _cfg del
+     inventario trae la config vieja). */
+  let branchCfg=null;
+  try{ const {data:bc}=await sb.from("branch_configs").select("config").eq("branch",inv.branch).maybeSingle(); if(bc&&bc.config) branchCfg=bc.config; }catch(e){}
   const d=inv.data||{};
   const hdr=d.header||{};
   const det=$("detail");
@@ -424,7 +429,9 @@ async function showDetail(id){
   /* Faltantes: productos con inventario 0 SIN contar Devolución/Merma.
      Los insumos desactivados en Configuración no aparecen. */
   const faltantes=PRODUCTS.filter(pr=>{
-    if(typeof CFG!=="undefined"&&CFG[pr.id]&&CFG[pr.id].active===false) return false;
+    const bc=branchCfg&&branchCfg[pr.id];
+    if(bc&&bc.active===false) return false;
+    if(!bc&&typeof CFG!=="undefined"&&CFG[pr.id]&&CFG[pr.id].active===false) return false;
     const _t=d._totals&&d._totals[pr.id];
     let tt;
     if(_t) tt=num(_t.inv)-num(d.devmer&&d.devmer[pr.id]);
