@@ -10,6 +10,7 @@
 body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#FBF3E4;color:#3A2A1A}
 header{background:#8E1616;color:#fff;padding:10px 16px;position:sticky;top:0;z-index:50;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;box-sizing:border-box}
 .header-user{position:absolute;top:50%;transform:translateY(-50%);right:12px;text-align:right;font-size:13px;display:flex;align-items:center;gap:6px}
+#sup-name{background:none !important;border:none !important;padding:0;margin:0;color:#fff;cursor:default;font-size:13px}
 .header-user button{background:rgba(255,255,255,.2);color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:14px;padding:4px 10px;font-size:12px;cursor:pointer;margin-top:4px}
 header h1{margin:0;font-size:22px}
 header p{margin:4px 0 0;opacity:.9;font-size:13px}
@@ -133,6 +134,7 @@ h3.sec{margin:16px 0 6px;color:#8E1616}
 
 @media (max-width:640px){
   .logout-desktop,.sep-desktop{display:none !important}
+  #sup-name{background:rgba(255,255,255,.2) !important;border:1px solid rgba(255,255,255,.4) !important;border-radius:14px;padding:4px 10px !important;cursor:pointer;font-size:12px}
   header{padding:10px 12px !important; min-height:auto; flex-wrap:wrap; gap:6px}
   header > div{flex:1 1 100%}
   #user-info{position:static !important; text-align:right; font-size:12px}
@@ -155,7 +157,7 @@ h3.sec{margin:16px 0 6px;color:#8E1616}
     <div><h1 style="margin:0">See Inventory</h1>
   <p style="margin:4px 0 0;opacity:.9;font-size:13px">Inventarios de tus sucursales</p></div></div>
   <div class="header-user hidden" id="header-user">
-    <span id="sup-name" style="text-transform:uppercase;font-weight:700;cursor:pointer"></span>
+    <button id="sup-name" style="text-transform:uppercase;font-weight:700"></button>
     <span class="sep-desktop" style="opacity:.7"> | </span>
     <button id="btn-logout" class="logout-desktop" style="background:none;border:none;color:#fff;cursor:pointer;font-size:13px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:middle;margin-right:4px"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg> Cerrar sesión</button>
     <div id="user-menu" class="hidden" style="position:absolute;top:52px;right:12px;background:#fff;color:#3A2A1A;border:1px solid #EAD9B8;border-radius:12px;box-shadow:0 4px 16px rgba(0,0,0,.15);padding:12px;min-width:180px;z-index:60">
@@ -695,6 +697,18 @@ document.querySelectorAll(".mainnav button").forEach(b=>b.addEventListener("clic
 $("btn-login").addEventListener("click",doLogin);
 $("pass").addEventListener("keydown",e=>{if(e.key==="Enter")doLogin();});
 $("btn-logout").addEventListener("click",async()=>{await sb.auth.signOut();location.reload();});
+$("btn-logout-mobile").addEventListener("click",async()=>{await sb.auth.signOut();location.reload();});
+$("sup-name").addEventListener("click",e=>{
+  /* Solo en celular el nombre es botón y abre el modal; en PC queda igual. */
+  if(!window.matchMedia("(max-width:640px)").matches) return;
+  e.stopPropagation();
+  $("user-menu-name").textContent=$("sup-name").textContent;
+  $("user-menu").classList.toggle("hidden");
+});
+document.addEventListener("click",e=>{
+  const um=$("user-menu");
+  if(um&&!um.classList.contains("hidden")&&!e.target.closest("#header-user")) um.classList.add("hidden");
+});
 boot();
 
 
