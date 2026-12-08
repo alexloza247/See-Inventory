@@ -318,19 +318,29 @@ async function boot(){
   // perfil
   const {data:prof}=await sb.from("profiles").select("*").eq("id",user.id).maybeSingle();
   currentProfile=prof;
-  if(!prof || prof.role!=="supervisor"){
-    $("login-err").textContent="Esta cuenta no es de supervisor.";
+  if(!prof || (prof.role!=="supervisor" && prof.role!=="monitor")){
+    $("login-err").textContent="Esta cuenta no es de supervisor ni monitor.";
     await sb.auth.signOut();
     $("login-view").classList.remove("hidden");
     $("app-view").classList.add("hidden");
     return;
   }
   $("header-user").classList.remove("hidden");
-  $("sup-name").textContent = prof ? (prof.name||prof.email||"Supervisor") : (user.email||"Supervisor");
-  // sucursales asignadas
-  const {data:assign,error:ae}=await sb.from("supervisor_sucursales").select("branch").eq("supervisor_id",user.id);
-  if(ae){toast("Error cargando sucursales: "+ae.message);}
-  branches=(assign||[]).map(r=>r.branch).filter(Boolean);
+  const _fb = prof && prof.role==="monitor" ? "Monitor" : "Supervisor";
+  $("sup-name").textContent = prof ? (prof.name||prof.email||_fb) : (user.email||_fb);
+  // sucursales: el monitor ve todas; el supervisor, solo sus asignadas
+  if(prof.role==="monitor"){
+    const {data:allBr}=await sb.from("supervisor_branch_managers").select("branch");
+    branches=[...new Set((allBr||[]).map(r=>r.branch))].filter(Boolean).sort();
+    if(!branches.length){
+      const {data:invBr}=await sb.from("inventories").select("branch").limit(1000);
+      branches=[...new Set((invBr||[]).map(r=>r.branch))].filter(Boolean).sort();
+    }
+  } else {
+    const {data:assign,error:ae}=await sb.from("supervisor_sucursales").select("branch").eq("supervisor_id",user.id);
+    if(ae){toast("Error cargando sucursales: "+ae.message);}
+    branches=(assign||[]).map(r=>r.branch).filter(Boolean);
+  }
   $("login-view").classList.add("hidden");
   $("app-view").classList.remove("hidden");
   $("detail").classList.add("hidden");
