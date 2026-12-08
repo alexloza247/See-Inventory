@@ -425,13 +425,13 @@ async function showDetail(id){
   if(!inv)return;
   try{
     if(inv.data && inv.data._cfg){ CFG=inv.data._cfg; compatCfg(); }
-    else { const {data:cfgRow}=await sb.from("branch_configs").select("config").eq("branch",inv.branch).maybeSingle(); if(cfgRow && cfgRow.config){ CFG=cfgRow.config; compatCfg(); } else { CFG=defaultCfg(); compatCfg(); } }
+    else { const cfgs=await loadAllBranchCfgs(); const c=cfgs[inv.branch]; if(c){ CFG=c; compatCfg(); } else { CFG=defaultCfg(); compatCfg(); } }
   }catch(e){}
   /* Config actual de la sucursal: para excluir de Faltantes los insumos
      desactivados DESPUÉS de guardar este inventario (el _cfg del
      inventario trae la config vieja). */
   let branchCfg=null;
-  try{ const {data:bc}=await sb.from("branch_configs").select("config").eq("branch",inv.branch).maybeSingle(); if(bc&&bc.config) branchCfg=bc.config; }catch(e){}
+  try{ const cfgs=await loadAllBranchCfgs(); branchCfg=cfgs[inv.branch]||null; }catch(e){}
   const d=inv.data||{};
   const hdr=d.header||{};
   const det=$("detail");
@@ -509,8 +509,8 @@ async function showDetail(id){
   }); }
   $("btn-print").addEventListener("click",async()=>{
     try{
-      const {data:cfgRow}=await sb.from("branch_configs").select("config").eq("branch",inv.branch).maybeSingle();
-      if(cfgRow && cfgRow.config){ CFG=cfgRow.config; compatCfg(); }
+      const cfgs=await loadAllBranchCfgs(); const c=cfgs[inv.branch];
+      if(c){ CFG=c; compatCfg(); }
       const el=document.getElementById("printSheet");
       el.innerHTML=printSheetHtml(inv.data||{});
       el.style.display="block";
@@ -585,13 +585,11 @@ document.querySelectorAll(".mainnav button").forEach(b=>b.addEventListener("clic
       return {missingDays,faltantes,sobrantes,estado,detalles,total:invs.length,inventarioEstado,kardexEstado};
     }
     async function renderResumen(){
-      await syncReviewsLoad();
+      await Promise.all([syncReviewsLoad(), loadAllBranchCfgs()]);
       const stats=[];
       for(const br of branches){
-        try{
-          const {data:cfg}=await sb.from("branch_configs").select("config").eq("branch",br).maybeSingle();
-          if(cfg&&cfg.config){ CFG=cfg.config; compatCfg(); }
-        }catch(e){}
+        const cfg=_branchCfgs&&_branchCfgs[br];
+        if(cfg){ CFG=cfg; compatCfg(); }
         stats.push({br, mgr:(window._managers&&window._managers[br])||"—", ...branchStats(br,period)});
       }
       const needReview=stats.filter(s=>localStorage.getItem('see-revisado-'+s.br+'-'+period)!=='1').length;
@@ -608,7 +606,7 @@ document.querySelectorAll(".mainnav button").forEach(b=>b.addEventListener("clic
       });
       h+='</div></div>';
       $("branches").innerHTML=h;
-      $("branches").querySelectorAll(".per-btn").forEach(b=>b.addEventListener("click",()=>{period=b.dataset.per; try{localStorage.setItem("see-period",period);}catch(e){} renderResumen();}));
+      $("branches").querySelectorAll(".per-btn").forEach(b=>b.addEventListener("click",()=>{period=b.dataset.per; try{localStorage.setItem("see-period",period);}catch(e){} $("branches").querySelectorAll(".per-btn").forEach(x=>x.classList.toggle("active",x===b)); renderResumen();}));
       const markAll=(want)=>{
         $("rev-modal-msg").textContent=want?"¿Marcar todos como revisados?":"¿Marcar todos como no revisados?";
         $("rev-modal").classList.remove("hidden");
@@ -1359,12 +1357,30 @@ const DEFAULT_RECIPES={
 let CFG=defaultCfg();
 const S={get cfg(){return CFG;}, set cfg(v){CFG=v;}};
 
+/* Caché de configs por sucursal (2026-12-08, lag): cada clic en Resumen
+   pedía la config de cada sucursal una por una, en serie (N viajes a
+   Supabase = varios segundos sin respuesta). Ahora se piden TODAS en una
+   sola consulta y se guardan en memoria para toda la sesión; al recargar
+   la página se vuelven a pedir frescas. */
+let _branchCfgs=null;
+async function loadAllBranchCfgs(){
+  if(_branchCfgs) return _branchCfgs;
+  _branchCfgs={};
+  try{
+    const {data}=await sb.from("branch_configs").select("branch,config").in("branch",branches);
+    (data||[]).forEach(r=>{ if(r&&r.branch&&r.config) _branchCfgs[r.branch]=r.config; });
+  }catch(e){}
+  return _branchCfgs;
+}
+let _reviewsLoaded=false;
 async function syncReviewsLoad(){
+  if(_reviewsLoaded) return;
   try{
     const {data:{user}}=await sb.auth.getUser(); if(!user) return;
     const {data,error}=await sb.from("supervisor_reviews").select("branch,fecha,revisado").eq("supervisor_id",user.id);
     if(error||!data) return;
     data.forEach(r=>{ try{ localStorage.setItem('see-revisado-'+r.branch+'-'+r.fecha, r.revisado?'1':'0'); }catch(e){} });
+    _reviewsLoaded=true;
   }catch(e){}
 }
 async function syncReviewSet(branch,fecha,revisado){
