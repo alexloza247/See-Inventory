@@ -360,6 +360,10 @@ async function loadInventories(){
   const {data,error}=await sb.from("inventories").select("*").in("branch",branches).gte("fecha",sinceStr).order("fecha",{ascending:false});
   if(error){box.innerHTML='<div class="card"><p class="muted" style="color:#00729B">Error: '+esc(error.message)+'</p></div>';return;}
   inventories=data||[];
+  // Las combinadas chicas no existen: si algún inventario viejo trae
+  // P/H, P/S o P/M en tortilla-chica, se quita el dato al cargar para
+  // que no deje rastro ni en los totales.
+  inventories.forEach(inv=>migrateNoChicaRecord(inv.data));
   // Manager name per branch
   try{
     const {data:profs}=await sb.from("supervisor_branch_managers").select("branch,usuario").in("branch",branches);
@@ -1331,27 +1335,77 @@ const FLAVORS=[
  {code:"Mex",name:"Mexicana"},
  {code:"Cub",name:"Cubana"}
 ];
+/* Las combinadas chicas no existen (Alejandro, 2026-12-08): en la tortilla
+   chica no se cuentan P/H, P/S ni P/M. Solo se ocultan en el Resumen;
+   los totales y el PDF (hoja de papel) no se tocan. */
+const NO_CHICA_CODES=["P/H","P/S","P/M"];
+function flavorsOf(pid){ return pid==="tortilla-chica"?FLAVORS.filter(f=>NO_CHICA_CODES.indexOf(f.code)<0):FLAVORS; }
+/* Las combinadas chicas no existen (Alejandro, 2026-12-08): si algún
+   conteo viejo trae P/H, P/S o P/M en tortilla-chica, se borra el dato
+   para que no deje rastro ni en los totales. */
+function migrateNoChicaRecord(rec){
+  if(!rec||!rec.parts) return;
+  ["1","2"].forEach(part=>{
+    const d=rec.parts[part]&&rec.parts[part]["tortilla-chica"];
+    if(!d||!d.flavors) return;
+    NO_CHICA_CODES.forEach(c=>{ delete d.flavors[c]; });
+  });
+}
 
 const TORTILLA_PER_BOX_PLAIN={"tortilla-familiar":3,"tortilla-chica":2,"tortilla-canelo":1,"tortilla-sarten":1};
 
 const TORTILLA_PER_BOX_ESP={"tortilla-familiar":2,"tortilla-chica":2,"tortilla-canelo":1,"tortilla-sarten":1};
 
-const EXPLOSION_PRODUCTS={queso:"queso","pasta-pizza":"pasta",pepperoni:"pepperoni"};
+const EXPLOSION_PRODUCTS={queso:"queso","pasta-pizza":"pasta",pepperoni:"pepperoni",jamon:"jamon",pina:"pina",tocino:"tocino","salchicha-italiana":"salchicha-italiana","chorizo-cocido":"chorizo-cocido","cebolla-morada":"cebolla-morada",jalapeno:"jalapeno","adobada-cocida":"adobada-cocida"};
 
 const RECIPES=[
  {key:"familiar-queso",tortilla:"tortilla-familiar",code:"Q",label:"Queso Familiar",fields:["pasta","queso"]},
  {key:"familiar-pepperoni",tortilla:"tortilla-familiar",code:"PP",label:"Peperonni Familiar",fields:["pasta","pepperoni","queso"]},
+ {key:"familiar-jamon",tortilla:"tortilla-familiar",code:"Jam",label:"Jamón Familiar",fields:["pasta","queso","jamon"]},
+ {key:"familiar-hawaiana",tortilla:"tortilla-familiar",code:"H",label:"Hawaiana Familiar",fields:["pasta","queso","jamon","pina"]},
+ {key:"familiar-peperoni-suprema",tortilla:"tortilla-familiar",code:"P/S",label:"Peperonni/Suprema Familiar",fields:["pasta","queso","pepperoni","jamon","tocino"]},
+ {key:"familiar-3-carnes",tortilla:"tortilla-familiar",code:"3C",label:"3 Carnes Familiar",fields:["pasta","queso","pepperoni","tocino","salchicha-italiana"]},
+ {key:"familiar-suprema",tortilla:"tortilla-familiar",code:"Sup",label:"Suprema Familiar",fields:["pasta","queso","pepperoni","jamon","tocino"]},
+ {key:"familiar-peperoni-hawaiana",tortilla:"tortilla-familiar",code:"P/H",label:"Peperonni/Hawaiana Familiar",fields:["pasta","queso","pepperoni","jamon","pina"]},
+ {key:"familiar-mexicana",tortilla:"tortilla-familiar",code:"Mex",label:"Mexicana Familiar",fields:["pasta","queso","chorizo-cocido","tocino","cebolla-morada","jalapeno"]},
+ {key:"familiar-peperoni-mexicana",tortilla:"tortilla-familiar",code:"P/M",label:"Peperonni/Mexicana Familiar",fields:["pasta","queso","pepperoni","chorizo-cocido","tocino","cebolla-morada","jalapeno"]},
+ {key:"familiar-cubana",tortilla:"tortilla-familiar",code:"Cub",label:"Cubana Familiar",fields:["pasta","queso","pepperoni","pina","chorizo-cocido","adobada-cocida"]},
+ {key:"familiar-pastor",tortilla:"tortilla-familiar",code:"Pas",label:"Pastor Familiar",fields:["pasta","queso","pina","tocino","cebolla-morada","adobada-cocida"]},
  {key:"chica-queso",tortilla:"tortilla-chica",code:"Q",label:"Queso Chica",fields:["pasta","queso"]},
- {key:"chica-pepperoni",tortilla:"tortilla-chica",code:"PP",label:"Peperonni Chica",fields:["pasta","pepperoni","queso"]}
+ {key:"chica-pepperoni",tortilla:"tortilla-chica",code:"PP",label:"Peperonni Chica",fields:["pasta","pepperoni","queso"]},
+ {key:"chica-jamon",tortilla:"tortilla-chica",code:"Jam",label:"Jamón Chica",fields:["pasta","queso","jamon"]},
+ {key:"chica-hawaiana",tortilla:"tortilla-chica",code:"H",label:"Hawaiana Chica",fields:["pasta","queso","jamon","pina"]},
+ {key:"chica-suprema",tortilla:"tortilla-chica",code:"Sup",label:"Suprema Chica",fields:["pasta","queso","pepperoni","jamon","tocino"]},
+ {key:"chica-mexicana",tortilla:"tortilla-chica",code:"Mex",label:"Mexicana Chica",fields:["pasta","queso","chorizo-cocido","tocino","cebolla-morada","jalapeno"]},
+ {key:"chica-3-carnes",tortilla:"tortilla-chica",code:"3C",label:"3 Carnes Chica",fields:["pasta","queso","pepperoni","tocino","salchicha-italiana"]},
+ {key:"chica-pastor",tortilla:"tortilla-chica",code:"Pas",label:"Pastor Chica",fields:["pasta","queso","pina","tocino","cebolla-morada","adobada-cocida"]},
+ {key:"chica-cubana",tortilla:"tortilla-chica",code:"Cub",label:"Cubana Chica",fields:["pasta","queso","pepperoni","pina","chorizo-cocido","adobada-cocida"]}
 ];
 
-const RECIPE_FIELDS={pasta:"Pasta p/ Pizza",pepperoni:"Pepperoni",queso:"Queso"};
+const RECIPE_FIELDS={pasta:"Pasta p/ Pizza",queso:"Queso",pepperoni:"Pepperoni",jamon:"Jamón",pina:"Piña",tocino:"Tocino cocido","salchicha-italiana":"Salchicha italiana","chorizo-cocido":"Chorizo cocido","cebolla-morada":"Cebolla morada",jalapeno:"Jalapeño en salmuera","adobada-cocida":"Adobada cocida"};
 
 const DEFAULT_RECIPES={
  "familiar-queso":{pasta:0.115,queso:0.2},
  "familiar-pepperoni":{pasta:0.115,pepperoni:0.057,queso:0.2},
+ "familiar-jamon":{pasta:0.115,queso:0.2,jamon:0.0754},
+ "familiar-hawaiana":{pasta:0.115,queso:0.2,jamon:0.0754,pina:0.07},
+ "familiar-peperoni-suprema":{pasta:0.115,queso:0.2,pepperoni:0.0456,jamon:0.0176,tocino:0.017},
+ "familiar-3-carnes":{pasta:0.115,queso:0.2,pepperoni:0.0456,tocino:0.035,"salchicha-italiana":0.045},
+ "familiar-suprema":{pasta:0.115,queso:0.2,pepperoni:0.0304,jamon:0.0375,tocino:0.035},
+ "familiar-peperoni-hawaiana":{pasta:0.115,queso:0.2,pepperoni:0.0285,jamon:0.0375,pina:0.035},
+ "familiar-mexicana":{pasta:0.115,queso:0.2,"chorizo-cocido":0.045,tocino:0.035,"cebolla-morada":0.035,jalapeno:0.035},
+ "familiar-peperoni-mexicana":{pasta:0.115,queso:0.2,pepperoni:0.0285,"chorizo-cocido":0.035,tocino:0.017,"cebolla-morada":0.016,jalapeno:0.016},
+ "familiar-cubana":{pasta:0.115,queso:0.2,pepperoni:0.0456,pina:0.035,"chorizo-cocido":0.045,"adobada-cocida":0.045},
+ "familiar-pastor":{pasta:0.115,queso:0.2,pina:0.075,tocino:0.035,"cebolla-morada":0.035,"adobada-cocida":0.045},
  "chica-queso":{pasta:0.045,queso:0.07},
- "chica-pepperoni":{pasta:0.045,pepperoni:0.0228,queso:0.07}
+ "chica-pepperoni":{pasta:0.045,pepperoni:0.0228,queso:0.07},
+ "chica-jamon":{pasta:0.045,queso:0.07,jamon:0.0264},
+ "chica-hawaiana":{pasta:0.045,queso:0.07,jamon:0.0264,pina:0.035},
+ "chica-suprema":{pasta:0.045,queso:0.07,pepperoni:0.0114,jamon:0.0132,tocino:0.017},
+ "chica-mexicana":{pasta:0.045,queso:0.07,"chorizo-cocido":0.017,tocino:0.017,"cebolla-morada":0.016,jalapeno:0.016},
+ "chica-3-carnes":{pasta:0.045,queso:0.07,pepperoni:0.0114,tocino:0.017,"salchicha-italiana":0.017},
+ "chica-pastor":{pasta:0.045,queso:0.07,pina:0.035,tocino:0.017,"cebolla-morada":0.016,"adobada-cocida":0.017},
+ "chica-cubana":{pasta:0.045,queso:0.07,pepperoni:0.0228,pina:0.018,"chorizo-cocido":0.017,"adobada-cocida":0.017}
 };
 let CFG=defaultCfg();
 const S={get cfg(){return CFG;}, set cfg(v){CFG=v;}};
@@ -1567,19 +1621,22 @@ function recipesOf(){
 
 function explosionTotals(rec){
   const r=recipesOf();
-  let pasta=0,queso=0,pepperoni=0;
+  const rd=v=>Math.round(v*1000)/1000;
+  const out={};
   RECIPES.forEach(def=>{
     const n=flavorTotal(rec,def.tortilla,def.code);
     const q=r[def.key]||{};
-    pasta+=n*num(q.pasta); queso+=n*num(q.queso); pepperoni+=n*num(q.pepperoni);
+    def.fields.forEach(f=>{ out[f]=(out[f]||0)+n*num(q[f]); });
   });
-  const rd=v=>Math.round(v*1000)/1000;
-  return {pasta:rd(pasta),queso:rd(queso),pepperoni:rd(pepperoni)};
+  Object.keys(out).forEach(f=>{ out[f]=rd(out[f]); });
+  return out;
 }
 
 function explosionOf(rec){
   if(rec&&rec.explosion&&rec.explosion.confirmed){
-    return {pasta:num(rec.explosion.pasta),queso:num(rec.explosion.queso),pepperoni:num(rec.explosion.pepperoni)};
+    const out={};
+    Object.keys(rec.explosion).forEach(k=>{ if(k!=="confirmed") out[k]=num(rec.explosion[k]); });
+    return out;
   }
   return explosionTotals(rec);
 }
@@ -1626,7 +1683,7 @@ function resumenHtml(rec){
         h+=line("Con tortillas",fmt(conTort));
       }
       if(sec==="TORTILLAS"&&p.id!=="tortilla-canelo"){
-        FLAVORS.forEach(f=>{
+        flavorsOf(p.id).forEach(f=>{
           h+=line(f.code+" · "+f.name,fmt(num(flavorCellValue(rec,p.id,f.code))));
         });
       }
